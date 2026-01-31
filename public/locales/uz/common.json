@@ -1,0 +1,74 @@
+{
+  "app": {
+    "name": "DealerApps",
+    "description": "Avtodiler boshqaruv tizimi"
+  },
+  "auth": {
+    "login": "Kirish",
+    "logout": "Chiqish",
+    "username": "Foydalanuvchi nomi",
+    "password": "Parol",
+    "forgot_password": "Parolni unutdingizmi?",
+    "session_expired": "Sizning sessiyangiz tugadi. Iltimos, qaytadan kiring."
+  },
+  "nav": {
+    "dashboard": "Bosh sahifa",
+    "orders": "Buyurtmalar",
+    "stock": "Ombor",
+    "clients": "Mijozlar",
+    "reports": "Hisobotlar",
+    "settings": "Sozlamalar"
+  },
+  "common": {
+    "save": "Saqlash",
+    "cancel": "Bekor qilish",
+    "delete": "O'chirish",
+    "edit": "Tahrirlash",
+    "add": "Qo'shish",
+    "search": "Qidirish",
+    "filter": "Filtr",
+    "export": "Eksport",
+    "import": "Import",
+    "refresh": "Yangilash",
+    "loading": "Yuklanmoqda...",
+    "no_data": "Ma'lumot yo'q",
+    "confirm": "Tasdiqlash",
+    "yes": "Ha",
+    "no": "Yo'q",
+    "close": "Yopish",
+    "actions": "Harakatlar",
+    "status": "Holat",
+    "created_at": "Yaratilgan",
+    "updated_at": "Yangilangan",
+    "active": "Faol",
+    "inactive": "Nofaol",
+    "all": "Hammasi"
+  },
+  "validation": {
+    "required": "Bu maydon majburiy",
+    "min_length": "Kamida {{count}} belgi",
+    "max_length": "Maksimum {{count}} belgi",
+    "invalid_email": "Noto'g'ri elektron pochta manzili",
+    "invalid_phone": "Noto'g'ri telefon raqami"
+  },
+  "messages": {
+    "save_success": "Muvaffaqiyatli saqlandi",
+    "save_error": "Saqlashda xatolik",
+    "delete_success": "Muvaffaqiyatli o'chirildi",
+    "delete_error": "O'chirishda xatolik",
+    "delete_confirm": "Rostdan ham bu elementni o'chirmoqchimisiz?",
+    "error_occurred": "Xatolik yuz berdi"
+  },
+  "pagination": {
+    "page": "Sahifa",
+    "of": "dan",
+    "items_per_page": "Sahifadagi elementlar",
+    "showing": "Ko'rsatilmoqda",
+    "to": "gacha",
+    "entries": "yozuv",
+    "first": "Birinchi",
+    "last": "Oxirgi",
+    "next": "Keyingi",
+    "previous": "Oldingi"
+  }
+}

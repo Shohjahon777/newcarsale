@@ -1,0 +1,281 @@
+@import "tailwindcss";
+
+/* ═══════════════════════════════════════════════════════════════════
+   CUSTOMIZATION CSS VARIABLES
+   These are set by the customization store and can be overridden by users
+   ═══════════════════════════════════════════════════════════════════ */
+
+:root {
+  /* Theme mode */
+  --background: #ffffff;
+  --foreground: #171717;
+  
+  /* Primary colors (set by customization store) */
+  --primary: #8b5cf6;
+  --primary-light: #a78bfa;
+  --primary-dark: #7c3aed;
+  --accent: #c084fc;
+  --success: #22c55e;
+  --warning: #f59e0b;
+  --error: #ef4444;
+  --info: #3b82f6;
+  
+  /* Layout dimensions */
+  --sidebar-width: 260px;
+  --sidebar-collapsed-width: 80px;
+  --navbar-height: 65px;
+  
+  /* Spacing (based on density) */
+  --spacing-base: 1rem;
+  --padding-base: 0.5rem;
+  
+  /* Typography */
+  --font-size-base: 16px;
+  
+  /* Border radius */
+  --border-radius: 8px;
+  --border-radius-sm: 4px;
+  --border-radius-lg: 12px;
+  --border-radius-xl: 16px;
+  
+  /* Animation */
+  --animation-duration: 200ms;
+  
+  /* Background customization */
+  --app-background: none;
+  --app-background-opacity: 1;
+  
+  /* Sidebar styles */
+  --sidebar-bg: #ffffff;
+  --sidebar-text: #374151;
+  --sidebar-hover-bg: #f3f4f6;
+  --sidebar-active-bg: rgba(139, 92, 246, 0.1);
+  --sidebar-border: #e5e7eb;
+}
+
+/* Dark theme */
+.dark {
+  --background: #0a0a0a;
+  --foreground: #ededed;
+  
+  /* Sidebar dark styles */
+  --sidebar-bg: #1e1e2d;
+  --sidebar-text: #9ca3af;
+  --sidebar-hover-bg: rgba(139, 92, 246, 0.1);
+  --sidebar-active-bg: rgba(139, 92, 246, 0.15);
+  --sidebar-border: #2d2d3d;
+}
+
+/* Reduce motion for users who prefer it */
+.reduce-motion,
+.reduce-motion * {
+  animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.01ms !important;
+}
+
+/* Apply custom background */
+.app-background {
+  position: relative;
+}
+
+.app-background::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  background: var(--app-background, none);
+  background-size: cover;
+  background-position: center;
+  opacity: var(--app-background-opacity, 1);
+  z-index: -1;
+  pointer-events: none;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --font-sans: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', 'Oxygen', 'Ubuntu', 'Cantarell', 'Fira Sans', 'Droid Sans', 'Helvetica Neue', sans-serif;
+  
+  /* Dynamic color system (connected to CSS vars set by customization store) */
+  --color-primary: var(--primary);
+  --color-primary-light: var(--primary-light);
+  --color-primary-light-2: color-mix(in srgb, var(--primary-light) 70%, white);
+  --color-primary-light-3: color-mix(in srgb, var(--primary-light) 50%, white);
+  --color-primary-light-4: color-mix(in srgb, var(--primary-light) 30%, white);
+  --color-primary-dark: var(--primary-dark);
+  --color-primary-darker: color-mix(in srgb, var(--primary-dark) 80%, black);
+  --color-secondary: #6366f1;
+  --color-secondary-light: #818cf8;
+  --color-secondary-dark: #4f46e5;
+  --color-accent: var(--accent);
+  --color-accent-light: color-mix(in srgb, var(--accent) 70%, white);
+  
+  /* Status colors */
+  --color-success: var(--success);
+  --color-warning: var(--warning);
+  --color-error: var(--error);
+  --color-info: var(--info);
+  
+  /* Form colors */
+  --color-border: #e2e8f0;
+  --color-input: #ffffff;
+  --color-ring: var(--primary);
+  --color-muted: #f1f5f9;
+  --color-muted-foreground: #64748b;
+  --color-destructive: var(--error);
+  --color-destructive-foreground: #ffffff;
+}
+
+body {
+  background: var(--background);
+  color: var(--foreground);
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', 'Oxygen', 'Ubuntu', 'Cantarell', 'Fira Sans', 'Droid Sans', 'Helvetica Neue', sans-serif;
+  transition: background-color 0.3s ease, color 0.3s ease;
+}
+
+/* Shimmer animation */
+@keyframes shimmer {
+  0% {
+    transform: translateX(-100%);
+  }
+  100% {
+    transform: translateX(100%);
+  }
+}
+
+.animate-shimmer {
+  animation: shimmer 3s linear infinite;
+}
+
+/* Gradient text */
+.gradient-text {
+  background: linear-gradient(to right, #8b5cf6, #a78bfa, #c084fc);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+  background-size: 200% auto;
+  animation: gradient-shift 3s linear infinite;
+}
+
+@keyframes gradient-shift {
+  0% {
+    background-position: 0% center;
+  }
+  100% {
+    background-position: 200% center;
+  }
+}
+
+/* Glow effect */
+.glow {
+  box-shadow: 0 0 20px rgba(139, 92, 246, 0.5),
+              0 0 40px rgba(167, 139, 250, 0.3),
+              0 0 60px rgba(192, 132, 252, 0.1);
+}
+
+/* Custom scrollbars for light theme */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: #f1f5f9;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #cbd5e1;
+  border-radius: 4px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #94a3b8;
+}
+
+/* Custom scrollbars for dark theme */
+.dark ::-webkit-scrollbar-track {
+  background: #1f2937;
+}
+
+.dark ::-webkit-scrollbar-thumb {
+  background: #4b5563;
+}
+
+.dark ::-webkit-scrollbar-thumb:hover {
+  background: #6b7280;
+}
+
+/* Hidden scrollbar */
+.scrollbar-hide {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+.scrollbar-hide::-webkit-scrollbar {
+  display: none;
+}
+
+/* Fade in up animation */
+@keyframes fadeInUp {
+  from {
+    opacity: 0;
+    transform: translateY(20px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-fadeInUp {
+  animation: fadeInUp 0.6s ease-out;
+}
+
+/* Pulse glow animation */
+@keyframes pulse-glow {
+  0%, 100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.8;
+    transform: scale(1.05);
+  }
+}
+
+.animate-pulse-glow {
+  animation: pulse-glow 2s ease-in-out infinite;
+}
+
+/* Purple gradients */
+.purple-gradient {
+  background: linear-gradient(135deg, #8b5cf6, #7c3aed);
+}
+
+.purple-gradient-light {
+  background: linear-gradient(135deg, #a78bfa, #8b5cf6);
+}
+
+/* Glass effect */
+.glass {
+  background: rgba(255, 255, 255, 0.1);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+}
+
+.dark .glass {
+  background: rgba(0, 0, 0, 0.2);
+}
+
+/* Base layer styles */
+@layer base {
+  * {
+    border-color: var(--color-border);
+  }
+  
+  html, body {
+    margin: 0;
+    padding: 0;
+    overflow-x: hidden;
+  }
+}

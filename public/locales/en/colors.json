@@ -1,0 +1,19 @@
+{
+  "title": "Colors",
+  "add": "Add Color",
+  "edit": "Edit Color",
+  "name": "Name",
+  "code": "Code",
+  "color": "Color",
+  "hex_value": "Hex Value",
+  "state": "Status",
+  "active": "Active",
+  "passive": "Passive",
+  "note": "Note",
+  "pcode": "Priority Code",
+  "mycar_color": "MyCar Color",
+  "delete_confirm": "Are you sure you want to delete color \"{{name}}\"?",
+  "delete_many_confirm": "Are you sure you want to delete {{count}} color(s)?",
+  "saved": "Color saved successfully",
+  "deleted": "Color deleted successfully"
+}

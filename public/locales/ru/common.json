@@ -1,0 +1,74 @@
+{
+  "app": {
+    "name": "DealerApps",
+    "description": "Система управления автодилером"
+  },
+  "auth": {
+    "login": "Войти",
+    "logout": "Выйти",
+    "username": "Имя пользователя",
+    "password": "Пароль",
+    "forgot_password": "Забыли пароль?",
+    "session_expired": "Ваша сессия истекла. Пожалуйста, войдите снова."
+  },
+  "nav": {
+    "dashboard": "Главная",
+    "orders": "Заказы",
+    "stock": "Склад",
+    "clients": "Клиенты",
+    "reports": "Отчеты",
+    "settings": "Настройки"
+  },
+  "common": {
+    "save": "Сохранить",
+    "cancel": "Отмена",
+    "delete": "Удалить",
+    "edit": "Редактировать",
+    "add": "Добавить",
+    "search": "Поиск",
+    "filter": "Фильтр",
+    "export": "Экспорт",
+    "import": "Импорт",
+    "refresh": "Обновить",
+    "loading": "Загрузка...",
+    "no_data": "Нет данных",
+    "confirm": "Подтвердить",
+    "yes": "Да",
+    "no": "Нет",
+    "close": "Закрыть",
+    "actions": "Действия",
+    "status": "Статус",
+    "created_at": "Создано",
+    "updated_at": "Обновлено",
+    "active": "Активный",
+    "inactive": "Неактивный",
+    "all": "Все"
+  },
+  "validation": {
+    "required": "Это поле обязательно",
+    "min_length": "Минимум {{count}} символов",
+    "max_length": "Максимум {{count}} символов",
+    "invalid_email": "Неверный адрес электронной почты",
+    "invalid_phone": "Неверный номер телефона"
+  },
+  "messages": {
+    "save_success": "Успешно сохранено",
+    "save_error": "Не удалось сохранить",
+    "delete_success": "Успешно удалено",
+    "delete_error": "Не удалось удалить",
+    "delete_confirm": "Вы уверены, что хотите удалить этот элемент?",
+    "error_occurred": "Произошла ошибка"
+  },
+  "pagination": {
+    "page": "Страница",
+    "of": "из",
+    "items_per_page": "Элементов на странице",
+    "showing": "Показано",
+    "to": "до",
+    "entries": "записей",
+    "first": "Первая",
+    "last": "Последняя",
+    "next": "Следующая",
+    "previous": "Предыдущая"
+  }
+}

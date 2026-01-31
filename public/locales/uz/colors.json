@@ -1,0 +1,19 @@
+{
+  "title": "Ranglar",
+  "add": "Rang qo'shish",
+  "edit": "Rangni tahrirlash",
+  "name": "Nomi",
+  "code": "Kod",
+  "color": "Rang",
+  "hex_value": "HEX qiymati",
+  "state": "Holat",
+  "active": "Faol",
+  "passive": "Nofaol",
+  "note": "Qisqa nom",
+  "pcode": "Navbat kodi",
+  "mycar_color": "MyCar rangi",
+  "delete_confirm": "\"{{name}}\" rangini o'chirmoqchimisiz?",
+  "delete_many_confirm": "{{count}} ta rangni o'chirmoqchimisiz?",
+  "saved": "Rang muvaffaqiyatli saqlandi",
+  "deleted": "Rang muvaffaqiyatli o'chirildi"
+}
