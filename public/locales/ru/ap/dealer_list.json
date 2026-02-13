@@ -1,0 +1,26 @@
+{
+  "adding": "Добавление дилера",
+  "editing": "Редактирование дилера",
+  "delete $1 row(s)?": "Удалить дилеров в количестве <b>$1</b>?",
+  "delete row $1?": "Удалить дилера <b>$1</b>?",
+  
+  "code": "Код",
+  "name": "Название",
+  "name_uz": "Название (UZ)",
+  "region": "Регион",
+  "address": "Адрес",
+  "phone number": "Номер телефона",
+  "fax": "Факс",
+  "note": "Примечание",
+  "state": "Статус",
+  
+  "table.code": "Код",
+  "table.name": "Название",
+  "table.region_name": "Регион",
+  "table.address": "Адрес",
+  "table.phone_number": "Номер телефона",
+  "table.rating": "Рейтинг",
+  "table.state_name": "Статус",
+  "table.fax": "Факс",
+  "table.note": "Примечание"
+}

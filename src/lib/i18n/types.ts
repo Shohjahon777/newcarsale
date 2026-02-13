@@ -1,185 +1,66 @@
 /**
- * Internationalization Types
- * 
- * Type definitions for the translation system.
+ * i18n Type Definitions
  */
 
-import type { Locale } from '@/config';
+export type Locale = 'ru' | 'en' | 'uz';
 
-export type { Locale };
-
+/** Record of translations per locale (e.g. { ru: {...}, uz: {...}, en: {...} }) */
 export type TranslationRecord<T> = Record<Locale, T>;
 
+export type TranslationValue = string;
+
+export type Translations = Record<string, TranslationValue>;
+
 /**
- * Common translations used across the application
+ * Translation function that supports parameterized strings.
+ * 
+ * Usage:
+ *   t('adding') -> 'Добавить'
+ *   t('delete $1 row(s)?', 5) -> 'Удалить 5 записей?'
+ */
+export type TranslationFunction = (key: string, ...args: (string | number)[]) => string;
+
+export interface I18nContextValue {
+  /** Current locale */
+  locale: Locale;
+  
+  /** Change locale */
+  setLocale: (locale: Locale) => void;
+  
+  /** Translation function for current form */
+  t: TranslationFunction;
+  
+  /** Get raw translations object */
+  translations: Translations;
+  
+  /** Check if translations are loading */
+  isLoading: boolean;
+  
+  /** Current form path */
+  formPath: string | null;
+  
+  /** Load translations for a specific form */
+  loadFormTranslations: (formPath: string) => Promise<void>;
+}
+
+/**
+ * Common translation keys used across the app.
+ * Index signature allows any key from translation JSON files.
  */
 export interface CommonTranslations {
-  // Actions
-  save: string;
-  cancel: string;
-  delete: string;
-  edit: string;
-  add: string;
-  create: string;
-  update: string;
-  close: string;
-  confirm: string;
-  search: string;
-  filter: string;
-  clear: string;
-  refresh: string;
-  back: string;
-  next: string;
-  previous: string;
-  submit: string;
-  reset: string;
-  
-  // States
-  loading: string;
-  saving: string;
-  deleting: string;
-  error: string;
-  success: string;
-  warning: string;
-  info: string;
-  
-  // Common Labels
-  name: string;
-  code: string;
-  description: string;
-  status: string;
-  active: string;
-  inactive: string;
-  date: string;
-  createdAt: string;
-  updatedAt: string;
-  actions: string;
-  details: string;
-  
-  // Pagination
-  showing: string;
-  of: string;
-  entries: string;
-  page: string;
-  
-  // Confirmation
-  confirmDelete: string;
-  confirmDeleteMultiple: string;
-  unsavedChanges: string;
-  
-  // Empty States
-  noData: string;
-  noResults: string;
+  [key: string]: string;
 }
 
-/**
- * Navigation translations
- */
-export interface NavTranslations {
-  dashboard: string;
-  colors: string;
-  settings: string;
-  appTitle: string;
-  appSubtitle: string;
-  categories: {
-    main: string;
-    settings: string;
-    reports: string;
-    other: string;
-  };
-  profile: {
-    admin: string;
-    activeSession: string;
-  };
-  theme: {
-    light: string;
-    dark: string;
-  };
-  loading: string;
-  logoutButton: string;
-  searchPlaceholder: string;
-}
-
-/**
- * Dashboard translations
- */
-export interface DashboardTranslations {
-  pageTitle: string;
-  pageSubtitle: string;
-  
-  // Sections
-  orders: string;
-  vehicles: string;
-  clients: string;
-  finance: string;
-  
-  // Metrics
-  totalOrders: string;
-  activeOrders: string;
-  completedOrders: string;
-  pendingOrders: string;
-  stockVehicles: string;
-  inTransit: string;
-  reserved: string;
-  sold: string;
-  totalClients: string;
-  newClients: string;
-  activeClients: string;
-  vipClients: string;
-  monthlyRevenue: string;
-  dailyRevenue: string;
-  avgOrderValue: string;
-  growthRate: string;
-  
-  // Quick Actions
-  quickActions: string;
-  newOrder: string;
-  newOrderDesc: string;
-  addClient: string;
-  addClientDesc: string;
-  viewReports: string;
-  viewReportsDesc: string;
-  
-  // Activity
-  recentActivity: string;
-  recentActivityDesc: string;
-  
-  // Footer
-  lastUpdate: string;
-  viewAll: string;
-}
-
-/**
- * Auth/Login translations
- */
+/** Per-module translation interfaces (allow any key from JSON) */
 export interface AuthTranslations {
-  loginTitle: string;
-  loginSubtitle: string;
-  usernamePlaceholder: string;
-  passwordPlaceholder: string;
-  usernameHint: string;
-  rememberMe: string;
-  loginButton: string;
-  loggingIn: string;
-  sessionExpired: string;
-  fillAllFields: string;
-  loginError: string;
-  footer: string;
+  [key: string]: string;
 }
-
-/**
- * Colors module translations
- */
 export interface ColorsTranslations {
-  pageTitle: string;
-  pageSubtitle: string;
-  addColor: string;
-  editColor: string;
-  deleteColor: string;
-  colorName: string;
-  colorCode: string;
-  hexValue: string;
-  priority: string;
-  note: string;
-  noColors: string;
+  [key: string]: string;
+}
+export interface DashboardTranslations {
+  [key: string]: string;
+}
+export interface NavTranslations {
+  [key: string]: string | Record<string, string>;
 }

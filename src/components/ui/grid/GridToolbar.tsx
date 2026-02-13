@@ -17,9 +17,12 @@ import {
   ChevronDown,
   Maximize2,
   Minimize2,
+  RotateCcw,
+  SlidersHorizontal,
 } from 'lucide-react';
 import { useGridContext } from './GridContext';
 import { ColumnManager } from './ColumnManager';
+import { ColumnSettingsModal } from './ColumnSettingsModal';
 import { Button } from '../button';
 import { cn } from '@/lib/utils';
 
@@ -29,20 +32,20 @@ import { cn } from '@/lib/utils';
 
 const toolbarStyles = {
   container: {
-    dark: 'bg-gray-900/50 border-gray-800/50',
-    light: 'bg-gray-50/80 border-gray-200',
+    dark: 'bg-white/[0.02] border-white/[0.04]',
+    light: 'bg-white/40 border-gray-200/40',
   },
   input: {
-    dark: 'bg-gray-800/50 border-gray-700 text-gray-200 placeholder-gray-500 focus:border-purple-500/50 focus:ring-purple-500/20',
-    light: 'bg-white border-gray-200 text-gray-900 placeholder-gray-400 focus:border-purple-500 focus:ring-purple-500/20',
+    dark: 'bg-white/[0.04] border-white/[0.08] text-gray-200 placeholder-gray-500 focus:border-blue-500/50 focus:ring-blue-500/20',
+    light: 'bg-white/80 border-gray-200/80 text-gray-900 placeholder-gray-400 focus:border-blue-400 focus:ring-blue-400/20',
   },
   button: {
-    dark: 'text-gray-400 hover:text-white hover:bg-gray-800',
-    light: 'text-gray-500 hover:text-gray-900 hover:bg-gray-100',
+    dark: 'text-gray-500 hover:text-gray-200 hover:bg-white/[0.06]',
+    light: 'text-gray-400 hover:text-gray-700 hover:bg-gray-100/80',
   },
   badge: {
-    dark: 'bg-purple-500/20 text-purple-400 border-purple-500/30',
-    light: 'bg-purple-50 text-purple-600 border-purple-200',
+    dark: 'bg-blue-500/10 text-blue-400 border-blue-500/20',
+    light: 'bg-blue-50 text-blue-600 border-blue-200',
   },
 };
 
@@ -55,8 +58,10 @@ export const GridToolbar = memo(function GridToolbar() {
   const { isDark, schema } = ctx;
   const searchInputRef = useRef<HTMLInputElement>(null);
 
-  // Local state for dropdowns
+  // Local state for dropdowns and modals
   const [showExportMenu, setShowExportMenu] = useState(false);
+  const [showSettingsMenu, setShowSettingsMenu] = useState(false);
+  const [showColumnSettings, setShowColumnSettings] = useState(false);
   const [isFullscreen, setIsFullscreen] = useState(false);
 
   // Keyboard shortcut for search (Ctrl+/)
@@ -78,11 +83,14 @@ export const GridToolbar = memo(function GridToolbar() {
       if (showExportMenu) {
         setShowExportMenu(false);
       }
+      if (showSettingsMenu) {
+        setShowSettingsMenu(false);
+      }
     };
 
     document.addEventListener('click', handleClickOutside);
     return () => document.removeEventListener('click', handleClickOutside);
-  }, [showExportMenu]);
+  }, [showExportMenu, showSettingsMenu]);
 
   // Handle export
   const handleExport = useCallback(async (format: 'excel' | 'csv') => {
@@ -172,7 +180,7 @@ export const GridToolbar = memo(function GridToolbar() {
           <Button
             variant="default"
             size="sm"
-            className="gap-1.5 h-8 bg-purple-600 hover:bg-purple-700 text-white"
+            className="gap-1.5 h-8 bg-blue-600 hover:bg-blue-700 text-white rounded-xl"
             onClick={() => schema.actions?.add?.onClick?.()}
           >
             <Plus size={14} />
@@ -191,7 +199,7 @@ export const GridToolbar = memo(function GridToolbar() {
             onClick={() => {
               const rows = ctx.selection.rows();
               if (rows.length > 0) {
-                schema.actions?.delete?.onClick?.(rows[0]);
+                schema.actions?.delete?.onClick?.(rows.length === 1 ? rows[0] : rows);
               }
             }}
           >
@@ -216,8 +224,8 @@ export const GridToolbar = memo(function GridToolbar() {
               'relative flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium transition-all',
               ctx.showFilters
                 ? isDark
-                  ? 'bg-purple-500/20 text-purple-400'
-                  : 'bg-purple-50 text-purple-600'
+                  ? 'bg-blue-500/10 text-blue-400'
+                  : 'bg-blue-50 text-blue-600'
                 : toolbarStyles.button[isDark ? 'dark' : 'light']
             )}
           >
@@ -245,8 +253,8 @@ export const GridToolbar = memo(function GridToolbar() {
                 'p-2 rounded-lg transition-all',
                 ctx.showColumnManager
                   ? isDark
-                    ? 'bg-purple-500/20 text-purple-400'
-                    : 'bg-purple-50 text-purple-600'
+                    ? 'bg-blue-500/10 text-blue-400'
+                    : 'bg-blue-50 text-blue-600'
                   : toolbarStyles.button[isDark ? 'dark' : 'light']
               )}
               title="Колонки"
@@ -284,10 +292,10 @@ export const GridToolbar = memo(function GridToolbar() {
                   exit={{ opacity: 0, y: -5, scale: 0.95 }}
                   transition={{ duration: 0.15 }}
                   className={cn(
-                    'absolute right-0 top-full mt-1 z-50 min-w-[140px] rounded-lg border shadow-xl overflow-hidden',
+                    'absolute right-0 top-full mt-1 z-50 min-w-[140px] rounded-xl border shadow-xl overflow-hidden backdrop-blur-2xl',
                     isDark
-                      ? 'bg-gray-900 border-gray-700'
-                      : 'bg-white border-gray-200'
+                      ? 'bg-gray-900/90 border-white/[0.1]'
+                      : 'bg-white/95 border-gray-200/80'
                   )}
                   onClick={(e) => e.stopPropagation()}
                 >
@@ -337,58 +345,202 @@ export const GridToolbar = memo(function GridToolbar() {
           </button>
         )}
 
-        {/* Settings/Row Size Button */}
-        <div className="relative group">
+        {/* Settings Button with Dropdown */}
+        <div className="relative">
           <button
+            onClick={(e) => {
+              e.stopPropagation();
+              setShowSettingsMenu(!showSettingsMenu);
+            }}
             className={cn(
               'p-2 rounded-lg transition-all',
-              toolbarStyles.button[isDark ? 'dark' : 'light']
+              showSettingsMenu
+                ? isDark
+                  ? 'bg-blue-500/10 text-blue-400'
+                  : 'bg-blue-50 text-blue-600'
+                : toolbarStyles.button[isDark ? 'dark' : 'light']
             )}
-            title="Настройки"
+            title="Настройки таблицы"
           >
             <Settings2 size={16} />
           </button>
           
-          {/* Settings Dropdown */}
-          <div
-            className={cn(
-              'absolute right-0 top-full mt-1 z-50 min-w-[160px] rounded-lg border shadow-xl overflow-hidden',
-              'opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all',
-              isDark
-                ? 'bg-gray-900 border-gray-700'
-                : 'bg-white border-gray-200'
-            )}
-          >
-            <div
-              className={cn(
-                'px-3 py-2 text-[10px] font-semibold uppercase tracking-wider',
-                isDark ? 'text-gray-500 bg-gray-800/50' : 'text-gray-400 bg-gray-50'
-              )}
-            >
-              Размер строк
-            </div>
-            {(['compact', 'default', 'comfortable'] as const).map((size) => (
-              <button
-                key={size}
-                onClick={() => ctx.setRowSize(size)}
+          {/* Professional Settings Dropdown */}
+          <AnimatePresence>
+            {showSettingsMenu && (
+              <motion.div
+                initial={{ opacity: 0, y: -5, scale: 0.95 }}
+                animate={{ opacity: 1, y: 0, scale: 1 }}
+                exit={{ opacity: 0, y: -5, scale: 0.95 }}
+                transition={{ duration: 0.15 }}
                 className={cn(
-                  'w-full flex items-center gap-2 px-3 py-2 text-xs transition-colors',
-                  ctx.rowSize === size
-                    ? isDark
-                      ? 'bg-purple-500/20 text-purple-400'
-                      : 'bg-purple-50 text-purple-600'
-                    : isDark
+                  'absolute right-0 top-full mt-1 z-50 min-w-[180px] rounded-xl border shadow-xl overflow-hidden backdrop-blur-2xl',
+                  isDark
+                    ? 'bg-gray-900/90 border-white/[0.1]'
+                    : 'bg-white/95 border-gray-200/80'
+                )}
+                onClick={(e) => e.stopPropagation()}
+              >
+                {/* Column Settings */}
+                <button
+                  onClick={() => {
+                    setShowColumnSettings(true);
+                    setShowSettingsMenu(false);
+                  }}
+                  className={cn(
+                    'w-full flex items-center gap-2 px-3 py-2.5 text-xs transition-colors',
+                    isDark
                       ? 'hover:bg-gray-800 text-gray-300'
                       : 'hover:bg-gray-50 text-gray-700'
+                  )}
+                >
+                  <Columns3 size={14} />
+                  Настройка колонок...
+                </button>
+
+                {/* Sort */}
+                <button
+                  onClick={() => {
+                    setShowSettingsMenu(false);
+                  }}
+                  className={cn(
+                    'w-full flex items-center gap-2 px-3 py-2.5 text-xs transition-colors',
+                    isDark
+                      ? 'hover:bg-gray-800 text-gray-300'
+                      : 'hover:bg-gray-50 text-gray-700'
+                  )}
+                >
+                  <SlidersHorizontal size={14} />
+                  Сортировка...
+                </button>
+
+                {/* Advanced Filter */}
+                {schema.filters && schema.filters.length > 0 && (
+                  <button
+                    onClick={() => {
+                      ctx.setShowFilters(!ctx.showFilters);
+                      setShowSettingsMenu(false);
+                    }}
+                    className={cn(
+                      'w-full flex items-center gap-2 px-3 py-2.5 text-xs transition-colors',
+                      isDark
+                        ? 'hover:bg-gray-800 text-gray-300'
+                        : 'hover:bg-gray-50 text-gray-700'
+                    )}
+                  >
+                    <Filter size={14} />
+                    Расширенный фильтр...
+                  </button>
                 )}
-              >
-                {size === 'compact' && 'Компактный'}
-                {size === 'default' && 'Стандартный'}
-                {size === 'comfortable' && 'Просторный'}
-              </button>
-            ))}
-          </div>
+
+                {/* Divider */}
+                <div className={cn(
+                  'my-1 border-t',
+                  isDark ? 'border-gray-800' : 'border-gray-100'
+                )} />
+
+                {/* Export Options */}
+                <button
+                  onClick={() => {
+                    handleExport('excel');
+                    setShowSettingsMenu(false);
+                  }}
+                  className={cn(
+                    'w-full flex items-center gap-2 px-3 py-2.5 text-xs transition-colors',
+                    isDark
+                      ? 'hover:bg-gray-800 text-gray-300'
+                      : 'hover:bg-gray-50 text-gray-700'
+                  )}
+                >
+                  <FileSpreadsheet size={14} className="text-green-500" />
+                  Экспорт в Excel
+                </button>
+
+                <button
+                  onClick={() => {
+                    handleExport('csv');
+                    setShowSettingsMenu(false);
+                  }}
+                  className={cn(
+                    'w-full flex items-center gap-2 px-3 py-2.5 text-xs transition-colors',
+                    isDark
+                      ? 'hover:bg-gray-800 text-gray-300'
+                      : 'hover:bg-gray-50 text-gray-700'
+                  )}
+                >
+                  <FileText size={14} className="text-blue-500" />
+                  Экспорт в CSV
+                </button>
+
+                {/* Divider */}
+                <div className={cn(
+                  'my-1 border-t',
+                  isDark ? 'border-gray-800' : 'border-gray-100'
+                )} />
+
+                {/* Row Size */}
+                <div
+                  className={cn(
+                    'px-3 py-1.5 text-[10px] font-semibold uppercase tracking-wider',
+                    isDark ? 'text-gray-500' : 'text-gray-400'
+                  )}
+                >
+                  Размер строк
+                </div>
+                {(['compact', 'default', 'comfortable'] as const).map((size) => (
+                  <button
+                    key={size}
+                    onClick={() => ctx.setRowSize(size)}
+                    className={cn(
+                      'w-full flex items-center gap-2 px-3 py-2 text-xs transition-colors',
+                      ctx.rowSize === size
+                        ? isDark
+                          ? 'bg-blue-500/10 text-blue-400'
+                          : 'bg-blue-50 text-blue-600'
+                        : isDark
+                          ? 'hover:bg-white/[0.04] text-gray-300'
+                          : 'hover:bg-gray-50 text-gray-700'
+                    )}
+                  >
+                    {size === 'compact' && 'Компактный'}
+                    {size === 'default' && 'Стандартный'}
+                    {size === 'comfortable' && 'Просторный'}
+                  </button>
+                ))}
+
+                {/* Divider */}
+                <div className={cn(
+                  'my-1 border-t',
+                  isDark ? 'border-gray-800' : 'border-gray-100'
+                )} />
+
+                {/* Reset */}
+                <button
+                  onClick={() => {
+                    ctx.resetColumns();
+                    ctx.clearFilters();
+                    setShowSettingsMenu(false);
+                  }}
+                  className={cn(
+                    'w-full flex items-center gap-2 px-3 py-2.5 text-xs transition-colors',
+                    isDark
+                      ? 'hover:bg-gray-800 text-gray-400'
+                      : 'hover:bg-gray-50 text-gray-500'
+                  )}
+                >
+                  <RotateCcw size={14} />
+                  Сбросить настройки
+                </button>
+              </motion.div>
+            )}
+          </AnimatePresence>
         </div>
+
+        {/* Column Settings Modal */}
+        <ColumnSettingsModal
+          isOpen={showColumnSettings}
+          onClose={() => setShowColumnSettings(false)}
+        />
 
         {/* Fullscreen Button */}
         {toolbarConfig.fullscreen !== false && (

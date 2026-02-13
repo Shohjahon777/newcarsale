@@ -3,7 +3,7 @@ import type { NextConfig } from "next";
 const nextConfig: NextConfig = {
   // Proxy API requests to existing Tomcat backend
   async rewrites() {
-    const backendUrl = process.env.BACKEND_URL || 'https://crm.carsale.uz';
+    const backendUrl = process.env.BACKEND_URL || 'https://testcrm.carsale.uz';
     
     return [
       // Main business API endpoints
@@ -22,6 +22,10 @@ const nextConfig: NextConfig = {
   // Handle images from the backend
   images: {
     remotePatterns: [
+      {
+        protocol: 'https',
+        hostname: 'testcrm.carsale.uz',
+      },
       {
         protocol: 'https',
         hostname: 'crm.carsale.uz',

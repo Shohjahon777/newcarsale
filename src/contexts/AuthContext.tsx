@@ -21,17 +21,55 @@ interface AuthContextType {
   isAuthenticated: boolean;
   isLoading: boolean;
   biruniLangs: Record<string, string>;
+  isDemoMode: boolean;
 
   // Actions
   login: (credentials: LoginRequest) => Promise<void>;
   logout: () => Promise<void>;
   switchFilial: (filialId: string) => Promise<void>;
+  enterDemoMode: () => void;
+  exitDemoMode: () => void;
 }
 
 const AuthContext = createContext<AuthContextType | null>(null);
 
 // Session check interval (1 minute)
 const SESSION_CHECK_INTERVAL = 60000;
+
+// Demo mode mock data
+const DEMO_USER: User = {
+  user_id: 'demo-user',
+  name: 'Demo User',
+  login: 'demo',
+  photo_sha: '',
+  password_change_required: 'N',
+};
+
+const DEMO_FILIAL: Filial = {
+  id: 'demo-filial',
+  name: 'Demo Dealership',
+  name_en: 'Demo Dealership',
+  color: '#8B5CF6',
+  photo_sha: '',
+};
+
+const DEMO_MENUS: MenuItem[] = [
+  { id: '1', parent_id: '', name: 'Dashboard', url: '/dashboard', order_no: '1' },
+  { id: '1-1', parent_id: '', name: 'Панель продаж', url: '/ap/dashboards/dashsavdo', order_no: '1.5' },
+  { id: '2', parent_id: '', name: 'Продажи', order_no: '2', children: [
+    { id: '2-1', parent_id: '2', name: 'Склад автомобилей', url: '/form/ap/stock_list', order_no: '1' },
+    { id: '2-2', parent_id: '2', name: 'Заказы', url: '/form/ap/orders', order_no: '2' },
+  ]},
+  { id: '3', parent_id: '', name: 'Клиенты', order_no: '3', children: [
+    { id: '3-1', parent_id: '3', name: 'База клиентов', url: '/form/ap/clients', order_no: '1' },
+  ]},
+  { id: '4', parent_id: '', name: 'Отчёты', order_no: '4', children: [
+    { id: '4-1', parent_id: '4', name: 'Аналитика продаж', url: '/form/ap/reports', order_no: '1' },
+  ]},
+  { id: '5', parent_id: '', name: 'Настройки', order_no: '5', children: [
+    { id: '5-1', parent_id: '5', name: 'Цвета', url: '/colors', order_no: '1' },
+  ]},
+];
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const router = useRouter();
@@ -41,6 +79,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [menus, setMenus] = useState<MenuItem[]>([]);
   const [biruniLangs, setBiruniLangs] = useState<Record<string, string>>({});
   const [isLoading, setIsLoading] = useState(true);
+  const [isDemoMode, setIsDemoMode] = useState(false);
 
   const processSessionData = useCallback((data: SessionData, selectedFilialId?: string) => {
     setUser(data.user);
@@ -198,7 +237,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       await apiLogin(credentials);
       const sessionData = await getSessionData();
       processSessionData(sessionData);
-      router.push("/dashboard");
+      router.push("/ap/intro");
     },
     [processSessionData, router]
   );
@@ -232,6 +271,25 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     [processSessionData]
   );
 
+  const enterDemoMode = useCallback(() => {
+    setIsDemoMode(true);
+    setUser(DEMO_USER);
+    setFilial(DEMO_FILIAL);
+    setFilials([DEMO_FILIAL]);
+    setMenus(DEMO_MENUS);
+    setBiruniLangs({ ru: 'Русский', en: 'English', uz: "O'zbekcha" });
+    router.push('/ap/intro');
+  }, [router]);
+
+  const exitDemoMode = useCallback(() => {
+    setIsDemoMode(false);
+    setUser(null);
+    setFilial(null);
+    setFilials([]);
+    setMenus([]);
+    router.push('/login');
+  }, [router]);
+
   return (
     <AuthContext.Provider
       value={{
@@ -242,9 +300,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         isAuthenticated: !!user,
         isLoading,
         biruniLangs,
+        isDemoMode,
         login: handleLogin,
         logout: handleLogout,
         switchFilial: handleSwitchFilial,
+        enterDemoMode,
+        exitDemoMode,
       }}
     >
       {children}

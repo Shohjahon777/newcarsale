@@ -1,0 +1,11 @@
+{
+  "permissions": {
+    "allow": [
+      "Read(/D:\\uzavto-finance/**)",
+      "Read(/D:\\uzavto-finance/**)",
+      "Read(/D:\\uzavto-finance/**)"
+    ],
+    "deny": [],
+    "ask": []
+  }
+}

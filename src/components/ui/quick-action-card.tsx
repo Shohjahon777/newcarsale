@@ -57,8 +57,8 @@ export const QuickActionCard = memo(function QuickActionCard({
           : 'cursor-pointer'
         }
         ${isDark 
-          ? 'bg-gray-800/60 hover:bg-gray-800/80 border border-gray-700/50 hover:border-purple-500/30' 
-          : 'bg-white hover:bg-purple-50/50 border border-gray-200 hover:border-purple-200 shadow-md hover:shadow-lg'
+          ? 'bg-white/[0.03] hover:bg-white/[0.06] border border-white/[0.06] hover:border-blue-500/20 backdrop-blur-xl' 
+          : 'bg-white/70 hover:bg-white/80 border border-gray-200/60 hover:border-blue-200 shadow-sm hover:shadow-md backdrop-blur-xl'
         }
         ${className}
       `}
@@ -66,9 +66,9 @@ export const QuickActionCard = memo(function QuickActionCard({
       <div className="flex items-start gap-4">
         <div className={`
           p-3 rounded-xl flex-shrink-0
-          ${isDark ? 'bg-purple-500/20' : 'bg-purple-100'}
+          ${isDark ? 'bg-blue-500/15' : 'bg-blue-100/80'}
         `}>
-          <Icon size={24} className="text-purple-500" />
+          <Icon size={24} className="text-blue-500" />
         </div>
         <div className="flex-1 min-w-0">
           <h3 className={`font-semibold ${isDark ? 'text-white' : 'text-gray-900'}`}>

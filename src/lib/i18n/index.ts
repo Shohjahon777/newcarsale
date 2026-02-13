@@ -1,37 +1,23 @@
 /**
- * Internationalization Module
+ * i18n System
  * 
- * Exports all translations and provides the useTranslation hook.
+ * Internationalization system for the application.
+ * Supports uz/en/ru languages with per-form translation loading.
+ * 
+ * Translation files are loaded from:
+ *   /public/locales/{lang}/{module}/{form}.json
+ * 
+ * Legacy translation files can be found in:
+ *   carsale/page/lang/{lang}/{module}/{form}.json
  */
 
-// Types
-export * from './types';
+export { I18nProvider, useI18n, useTranslations, useFormTranslations, useColumnTranslation } from './provider';
+export type { Locale, TranslationRecord, TranslationFunction, I18nContextValue } from './types';
 
-// Translations
-export { commonTranslations } from './translations/common';
-export { navTranslations } from './translations/nav';
-export { dashboardTranslations } from './translations/dashboard';
+// Re-export translation files
 export { authTranslations } from './translations/auth';
 export { colorsTranslations } from './translations/colors';
+export { commonTranslations } from './translations/common';
+export { dashboardTranslations } from './translations/dashboard';
+export { navTranslations } from './translations/nav';
 
-// Re-export the hook from the store
-import { useLanguageStore } from '@/stores/language';
-import type { Locale, TranslationRecord } from './types';
-
-/**
- * Custom hook for using translations with a specific translation record
- */
-export function useTranslations<T>(translations: TranslationRecord<T>): T {
-  const { currentLocale } = useLanguageStore();
-  return translations[currentLocale] || translations.ru;
-}
-
-/**
- * Get translation for a specific locale
- */
-export function getTranslation<T>(
-  translations: TranslationRecord<T>,
-  locale: Locale
-): T {
-  return translations[locale] || translations.ru;
-}

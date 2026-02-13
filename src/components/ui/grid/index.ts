@@ -16,7 +16,9 @@ export { GridBody } from './GridBody';
 export { GridPagination } from './GridPagination';
 export { FilterPanel } from './FilterPanel';
 export { ColumnManager } from './ColumnManager';
+export { ColumnSettingsModal } from './ColumnSettingsModal';
 export { RowActions } from './RowActions';
+export { ExpandableRow, useExpandableRows } from './ExpandableRow';
 
 // Context
 export { GridProvider, useGridContext } from './GridContext';

@@ -364,7 +364,7 @@ export interface CustomizationState {
 // ============================================================================
 
 const DEFAULT_STATE = {
-  colorPreset: 'purple' as ColorPreset,
+  colorPreset: 'blue' as ColorPreset,
   customColors: null,
   sidebarStyle: 'default' as SidebarStyle,
   sidebarWidth: 260,
@@ -400,7 +400,7 @@ export const useCustomizationStore = create<CustomizationState>()(
         if (state.colorPreset === 'custom' && state.customColors) {
           return state.customColors;
         }
-        return COLOR_PRESETS[state.colorPreset as Exclude<ColorPreset, 'custom'>] || COLOR_PRESETS.purple;
+        return COLOR_PRESETS[state.colorPreset as Exclude<ColorPreset, 'custom'>] || COLOR_PRESETS.blue;
       },
       
       // Color actions
@@ -605,7 +605,7 @@ export function useColors(): ColorConfig {
     return customColors;
   }
   
-  return COLOR_PRESETS[colorPreset as Exclude<ColorPreset, 'custom'>] || COLOR_PRESETS.purple;
+  return COLOR_PRESETS[colorPreset as Exclude<ColorPreset, 'custom'>] || COLOR_PRESETS.blue;
 }
 
 // ============================================================================

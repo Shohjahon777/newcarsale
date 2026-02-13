@@ -13,24 +13,24 @@ import type { ColumnDef } from '@/types';
 
 const headerStyles = {
   container: {
-    dark: 'bg-gray-900/80 border-gray-800',
-    light: 'bg-gray-50 border-gray-200',
+    dark: 'bg-white/[0.02] border-white/[0.04]',
+    light: 'bg-gray-50/60 border-gray-200/40',
   },
   cell: {
-    dark: 'text-gray-400 hover:text-gray-200',
-    light: 'text-gray-500 hover:text-gray-700',
+    dark: 'text-gray-500 hover:text-gray-300',
+    light: 'text-gray-400 hover:text-gray-600',
   },
   sortActive: {
-    dark: 'text-purple-400',
-    light: 'text-purple-600',
+    dark: 'text-blue-400',
+    light: 'text-blue-600',
   },
   searchInput: {
-    dark: 'bg-gray-800 border-gray-700 text-gray-200 placeholder-gray-500 focus:border-purple-500/50',
-    light: 'bg-white border-gray-200 text-gray-900 placeholder-gray-400 focus:border-purple-500',
+    dark: 'bg-white/[0.04] border-white/[0.08] text-gray-200 placeholder-gray-500 focus:border-blue-500/50',
+    light: 'bg-white/80 border-gray-200/80 text-gray-900 placeholder-gray-400 focus:border-blue-400',
   },
   resizeHandle: {
-    dark: 'bg-gray-700 hover:bg-purple-500',
-    light: 'bg-gray-300 hover:bg-purple-500',
+    dark: 'bg-white/[0.06] hover:bg-blue-500',
+    light: 'bg-gray-200 hover:bg-blue-500',
   },
 };
 
@@ -184,7 +184,7 @@ const HeaderCell = memo(function HeaderCell<T>({
           className={cn(
             'absolute right-0 top-0 h-full w-1 cursor-col-resize transition-colors',
             headerStyles.resizeHandle[isDark ? 'dark' : 'light'],
-            isResizing && 'bg-purple-500'
+            isResizing && 'bg-blue-500'
           )}
           onMouseDown={handleResizeStart}
         />
@@ -210,8 +210,13 @@ export const GridHeader = memo(function GridHeader() {
     }
   }, [showColumnSearch, ctx]);
 
-  // Check if has any actions
-  const hasActions = schema.actions?.row && schema.actions.row.length > 0;
+  // Check if grid body will show expand chevron (aligns header with body)
+  const hasExpandableActions = !!(
+    schema.actions?.view ||
+    schema.actions?.edit ||
+    schema.actions?.delete ||
+    (schema.actions?.row && schema.actions.row.length > 0)
+  );
 
   return (
     <div
@@ -238,13 +243,24 @@ export const GridHeader = memo(function GridHeader() {
                 className={cn(
                   'rounded border-2 transition-colors cursor-pointer',
                   isDark
-                    ? 'border-gray-600 bg-gray-800 checked:bg-purple-600 checked:border-purple-600'
-                    : 'border-gray-300 bg-white checked:bg-purple-600 checked:border-purple-600'
+                    ? 'border-white/[0.15] bg-white/[0.04] checked:bg-blue-600 checked:border-blue-600'
+                    : 'border-gray-300 bg-white checked:bg-blue-600 checked:border-blue-600'
                 )}
               />
             )}
           </div>
         )}
+
+        {/* Row Number Column */}
+        <div
+          className={cn(
+            'flex items-center justify-center px-2 py-2 border-r',
+            isDark ? 'border-gray-800/50' : 'border-gray-200/50'
+          )}
+          style={{ width: 42, minWidth: 42 }}
+        >
+          <span className="text-[10px] font-semibold uppercase tracking-wider text-gray-500">#</span>
+        </div>
 
         {/* Data Columns */}
         {visibleColumns.map((column) => (
@@ -268,19 +284,15 @@ export const GridHeader = memo(function GridHeader() {
           />
         ))}
 
-        {/* Actions Column */}
-        {hasActions && (
+        {/* Expand chevron spacer (aligns with body's chevron column) */}
+        {hasExpandableActions && (
           <div
             className={cn(
-              'flex items-center justify-center px-3 py-2 border-l',
+              'flex items-center justify-center border-l flex-shrink-0',
               isDark ? 'border-gray-800/50' : 'border-gray-200/50'
             )}
-            style={{ width: 80 }}
-          >
-            <span className="text-[11px] font-semibold uppercase tracking-wider text-gray-500">
-              Действия
-            </span>
-          </div>
+            style={{ width: 32 }}
+          />
         )}
       </div>
 
@@ -292,8 +304,8 @@ export const GridHeader = memo(function GridHeader() {
             'absolute right-2 top-1/2 -translate-y-1/2 p-1 rounded transition-colors',
             showColumnSearch
               ? isDark
-                ? 'bg-purple-500/20 text-purple-400'
-                : 'bg-purple-50 text-purple-600'
+                ? 'bg-blue-500/10 text-blue-400'
+                : 'bg-blue-50 text-blue-600'
               : isDark
                 ? 'text-gray-600 hover:text-gray-400'
                 : 'text-gray-400 hover:text-gray-600'

@@ -1,23 +1,21 @@
 /**
  * Login Page
- * 
- * Authentication page with the purple design system.
- * Handles user login with backend integration.
+ *
+ * Clean two-column layout: brand identity left, login form right.
+ * Mesh gradient background, glassmorphism cards.
  */
 
 'use client';
 
-import { Suspense, useState, useCallback } from 'react';
-import { useRouter, useSearchParams } from 'next/navigation';
+import { Suspense, useState, useCallback, useEffect } from 'react';
+import { useRouter } from 'next/navigation';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Eye, EyeOff, User, Lock, AlertCircle, Loader2 } from 'lucide-react';
-
-// Context & Stores
+import {
+  Eye, EyeOff, User, Lock, AlertCircle, Loader2,
+  ArrowRight, Play, Car
+} from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
-import { useThemeStore } from '@/stores/theme';
-
-// Translations
-import { useTranslations, authTranslations } from '@/lib/i18n';
+import { cn } from '@/lib/utils';
 
 // ============================================================================
 // Constants
@@ -29,325 +27,337 @@ const INPUT_FILTERS = {
 } as const;
 
 // ============================================================================
-// Sub-components
+// Mesh Background
 // ============================================================================
 
-function LoginForm() {
-  const router = useRouter();
-  const searchParams = useSearchParams();
-  const { login } = useAuth();
-  const { mode } = useThemeStore();
-  const isDark = mode === 'dark';
-  const t = useTranslations(authTranslations);
-  
-  const [formData, setFormData] = useState({ login: '', password: '' });
-  const [error, setError] = useState('');
-  const [isLoading, setIsLoading] = useState(false);
-  const [showPassword, setShowPassword] = useState(false);
-
-  const expired = searchParams.get('expired') === 'true';
-
-  // Handlers
-  const handleUsernameChange = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
-    const value = e.target.value.replace(INPUT_FILTERS.username, '');
-    setFormData(prev => ({ ...prev, login: value }));
-  }, []);
-
-  const handlePasswordChange = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
-    const value = e.target.value.replace(INPUT_FILTERS.password, '');
-    setFormData(prev => ({ ...prev, password: value }));
-  }, []);
-
-  const handleSubmit = useCallback(async (e: React.FormEvent) => {
-    e.preventDefault();
-    setError('');
-    setIsLoading(true);
-
-    if (!formData.login || !formData.password) {
-      setError(t.fillAllFields);
-      setIsLoading(false);
-      return;
-    }
-
-    try {
-      await login(formData);
-      router.push('/dashboard');
-    } catch (err) {
-      setError(err instanceof Error ? err.message : t.loginError);
-    } finally {
-      setIsLoading(false);
-    }
-  }, [formData, login, router, t]);
-
-  const handlePaste = useCallback((field: 'login' | 'password') => 
-    (e: React.ClipboardEvent<HTMLInputElement>) => {
-      e.preventDefault();
-      const pastedText = e.clipboardData.getData('text');
-      const filter = field === 'login' ? INPUT_FILTERS.username : INPUT_FILTERS.password;
-      const filteredText = pastedText.replace(filter, '');
-      setFormData(prev => ({ ...prev, [field]: filteredText }));
-    }, []);
-
+function MeshBackground() {
   return (
-    <motion.div 
-      className={`${
-        isDark 
-          ? 'bg-gray-900/60 border-purple-800/30' 
-          : 'bg-white/95 border-purple-200'
-      } backdrop-blur-md p-8 sm:p-10 rounded-3xl shadow-2xl border overflow-hidden relative`}
-      initial={{ opacity: 0, y: 20 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.6 }}
-    >
-      {/* Background decorations */}
-      <div className={`absolute -right-20 -top-20 w-40 h-40 ${
-        isDark ? 'bg-purple-700/20' : 'bg-purple-400/20'
-      } rounded-full blur-2xl pointer-events-none`} />
-      <div className={`absolute -left-20 -bottom-20 w-40 h-40 ${
-        isDark ? 'bg-purple-600/20' : 'bg-purple-300/20'
-      } rounded-full blur-2xl pointer-events-none`} />
-      
-      {/* Logo */}
-      <div className="mb-8 flex justify-center">
-        <div className="relative w-16 h-16 flex items-center justify-center">
-          <div className={`absolute inset-0 ${
-            isDark 
-              ? 'bg-gradient-to-tr from-purple-600 to-purple-800' 
-              : 'bg-gradient-to-tr from-purple-500 to-purple-700'
-          } rounded-xl rotate-45`} />
-          <svg 
-            className="relative z-10" 
-            width="32" 
-            height="32" 
-            viewBox="0 0 24 24" 
-            fill="none"
-          >
-            <path 
-              d="M16.19 2H7.81C4.17 2 2 4.17 2 7.81V16.18C2 19.83 4.17 22 7.81 22H16.18C19.82 22 21.99 19.83 21.99 16.19V7.81C22 4.17 19.83 2 16.19 2Z" 
-              stroke="white" 
-              strokeWidth="1.5" 
-              strokeLinecap="round" 
-              strokeLinejoin="round"
-            />
-            <path 
-              d="M7 10C7 8.89543 7.89543 8 9 8H15C16.1046 8 17 8.89543 17 10V14C17 15.1046 16.1046 16 15 16H9C7.89543 16 7 15.1046 7 14V10Z" 
-              stroke="white" 
-              strokeWidth="1.5" 
-              strokeLinecap="round" 
-              strokeLinejoin="round"
-            />
-            <path d="M10 11.5H14" stroke="white" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
-            <path d="M10 14H12" stroke="white" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
-          </svg>
-        </div>
-      </div>
-      
-      {/* Title */}
-      <div className="text-center mb-8">
-        <h1 className={`text-2xl font-bold ${isDark ? 'text-gray-100' : 'text-gray-900'} mb-1`}>
-          {t.loginTitle}
-        </h1>
-        <p className={`${isDark ? 'text-gray-400' : 'text-gray-600'} text-sm`}>
-          {t.loginSubtitle}
-        </p>
-      </div>
-      
-      <form onSubmit={handleSubmit} className="space-y-5">
-        {/* Session expired warning */}
-        <AnimatePresence>
-          {expired && (
-            <motion.div 
-              className={`py-3 px-4 ${
-                isDark 
-                  ? 'bg-yellow-900/20 border-yellow-800/30 text-yellow-400' 
-                  : 'bg-yellow-50 border-yellow-200 text-yellow-700'
-              } border rounded-xl text-sm flex items-start`}
-              initial={{ opacity: 0, height: 0 }}
-              animate={{ opacity: 1, height: 'auto' }}
-              exit={{ opacity: 0, height: 0 }}
-            >
-              <AlertCircle className="mr-2 flex-shrink-0 mt-0.5" size={18} />
-              <span>{t.sessionExpired}</span>
-            </motion.div>
-          )}
-        </AnimatePresence>
+    <div className="fixed inset-0 -z-10 overflow-hidden">
+      {/* Base */}
+      <div className="absolute inset-0 bg-[#050816]" />
 
-        {/* Error message */}
-        <AnimatePresence>
-          {error && (
-            <motion.div 
-              className={`py-3 px-4 ${
-                isDark 
-                  ? 'bg-red-900/20 border-red-800/30 text-red-400' 
-                  : 'bg-red-50 border-red-200 text-red-700'
-              } border rounded-xl text-sm flex items-start`}
-              initial={{ opacity: 0, height: 0 }}
-              animate={{ opacity: 1, height: 'auto' }}
-              exit={{ opacity: 0, height: 0 }}
-            >
-              <AlertCircle className="mr-2 flex-shrink-0 mt-0.5" size={18} />
-              <span>{error}</span>
-            </motion.div>
-          )}
-        </AnimatePresence>
-        
-        {/* Username field */}
-        <div>
-          <div className="relative">
-            <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
-              <User size={18} className={isDark ? 'text-purple-400' : 'text-purple-600'} />
-            </div>
-            <input
-              id="username"
-              name="username"
-              type="text"
-              required
-              autoComplete="username"
-              disabled={isLoading}
-              className={`block w-full pl-12 pr-4 py-3.5 ${
-                isDark 
-                  ? 'bg-gray-800/50 border-purple-700/50 text-gray-100 placeholder-gray-400 focus:ring-purple-600/50 focus:border-purple-600' 
-                  : 'bg-white border-purple-300 text-gray-900 placeholder-gray-400 focus:ring-purple-500 focus:border-purple-500'
-              } border rounded-xl focus:outline-none focus:ring-2 focus:border-transparent transition-all duration-200 disabled:opacity-50`}
-              placeholder={t.usernamePlaceholder}
-              value={formData.login}
-              onChange={handleUsernameChange}
-              onPaste={handlePaste('login')}
+      {/* Mesh gradient — layered radials */}
+      <div
+        className="absolute inset-0"
+        style={{
+          backgroundImage: [
+            'radial-gradient(at 0% 0%, rgba(59,130,246,0.14) 0%, transparent 50%)',
+            'radial-gradient(at 98% 2%, rgba(99,102,241,0.09) 0%, transparent 50%)',
+            'radial-gradient(at 100% 100%, rgba(6,182,212,0.11) 0%, transparent 50%)',
+            'radial-gradient(at 0% 100%, rgba(59,130,246,0.07) 0%, transparent 50%)',
+          ].join(', '),
+        }}
+      />
+
+      {/* Hexagonal / honeycomb SVG pattern */}
+      <svg className="absolute inset-0 w-full h-full opacity-[0.04]" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <pattern id="hex" width="56" height="100" patternUnits="userSpaceOnUse" patternTransform="scale(1.2)">
+            <path
+              d="M28 66L0 50L0 16L28 0L56 16L56 50L28 66L28 100"
+              fill="none"
+              stroke="rgba(255,255,255,0.5)"
+              strokeWidth="0.5"
             />
-          </div>
-        </div>
-        
-        {/* Password field */}
-        <div>
-          <div className="relative">
-            <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
-              <Lock size={18} className={isDark ? 'text-purple-400' : 'text-purple-600'} />
-            </div>
-            <input
-              id="password"
-              name="password"
-              type={showPassword ? 'text' : 'password'}
-              required
-              autoComplete="current-password"
-              disabled={isLoading}
-              className={`block w-full pl-12 pr-12 py-3.5 ${
-                isDark 
-                  ? 'bg-gray-800/50 border-purple-700/50 text-gray-100 placeholder-gray-400 focus:ring-purple-600/50 focus:border-purple-600' 
-                  : 'bg-white border-purple-300 text-gray-900 placeholder-gray-400 focus:ring-purple-500 focus:border-purple-500'
-              } border rounded-xl focus:outline-none focus:ring-2 focus:border-transparent transition-all duration-200 disabled:opacity-50`}
-              placeholder={t.passwordPlaceholder}
-              value={formData.password}
-              onChange={handlePasswordChange}
-              onPaste={handlePaste('password')}
+            <path
+              d="M28 0L28 34L0 50L0 84L28 100L56 84L56 50L28 34"
+              fill="none"
+              stroke="rgba(255,255,255,0.5)"
+              strokeWidth="0.5"
             />
-            <button
-              type="button"
-              className={`absolute inset-y-0 right-0 pr-3 flex items-center ${
-                isDark ? 'text-purple-400 hover:text-purple-300' : 'text-purple-600 hover:text-purple-700'
-              } transition-colors`}
-              onClick={() => setShowPassword(!showPassword)}
-            >
-              {showPassword ? <EyeOff size={20} /> : <Eye size={20} />}
-            </button>
-          </div>
-          <p className={`mt-2 text-xs ${isDark ? 'text-gray-400' : 'text-gray-500'}`}>
-            {t.usernameHint}
-          </p>
-        </div>
-        
-        {/* Remember me checkbox */}
-        <div className="flex items-center">
-          <input
-            id="remember-me"
-            name="remember-me"
-            type="checkbox"
-            className={`h-4 w-4 rounded ${
-              isDark 
-                ? 'bg-gray-800 border-purple-700 text-purple-600 focus:ring-purple-600/50' 
-                : 'bg-white border-purple-300 text-purple-600 focus:ring-purple-500'
-            }`}
-          />
-          <label htmlFor="remember-me" className={`ml-2 block text-sm ${isDark ? 'text-gray-300' : 'text-gray-700'}`}>
-            {t.rememberMe}
-          </label>
-        </div>
-        
-        {/* Submit button */}
-        <motion.button
-          type="submit"
-          disabled={isLoading}
-          className={`relative w-full flex justify-center items-center py-3 px-4 mt-6 rounded-xl text-white font-medium ${
-            isDark 
-              ? 'bg-gradient-to-r from-purple-600 to-purple-800 hover:from-purple-700 hover:to-purple-900' 
-              : 'bg-gradient-to-r from-purple-500 to-purple-700 hover:from-purple-600 hover:to-purple-800'
-          } focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-purple-500 disabled:opacity-70 transition-all duration-200 overflow-hidden group`}
-          whileHover={{ scale: isLoading ? 1 : 1.02 }}
-          whileTap={{ scale: isLoading ? 1 : 0.98 }}
-        >
-          <span className="absolute inset-0 w-full h-full bg-white/10 opacity-0 group-hover:opacity-30 transition-opacity" />
-          
-          {isLoading ? (
-            <>
-              <Loader2 className="animate-spin mr-2" size={20} />
-              {t.loggingIn}
-            </>
-          ) : (
-            t.loginButton
-          )}
-        </motion.button>
-      </form>
-      
-      <p className={`text-center ${isDark ? 'text-gray-500' : 'text-gray-400'} text-xs mt-6`}>
-        {t.footer}
-      </p>
-    </motion.div>
+          </pattern>
+        </defs>
+        <rect width="100%" height="100%" fill="url(#hex)" />
+      </svg>
+
+      {/* Accent glow orbs */}
+      <div className="absolute top-[-15%] left-[20%] w-[500px] h-[500px] rounded-full bg-blue-600/[0.06] blur-[100px]" />
+      <div className="absolute bottom-[-10%] right-[10%] w-[400px] h-[400px] rounded-full bg-indigo-500/[0.05] blur-[100px]" />
+
+      {/* Subtle noise grain overlay */}
+      <div
+        className="absolute inset-0 opacity-[0.015]"
+        style={{
+          backgroundImage: `url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")`,
+        }}
+      />
+    </div>
   );
 }
 
 // ============================================================================
-// Page Component
+// Main Page
+// ============================================================================
+
+function LoginPageContent() {
+  const router = useRouter();
+  const { login, enterDemoMode } = useAuth();
+
+  const [formData, setFormData] = useState({ login: '', password: '' });
+  const [error, setError] = useState('');
+  const [isLoading, setIsLoading] = useState(false);
+  const [showPassword, setShowPassword] = useState(false);
+  const [rememberMe, setRememberMe] = useState(false);
+
+  // ── Handlers ──
+
+  const handleUsernameChange = useCallback(
+    (e: React.ChangeEvent<HTMLInputElement>) =>
+      setFormData((p) => ({ ...p, login: e.target.value.replace(INPUT_FILTERS.username, '') })),
+    [],
+  );
+
+  const handlePasswordChange = useCallback(
+    (e: React.ChangeEvent<HTMLInputElement>) =>
+      setFormData((p) => ({ ...p, password: e.target.value.replace(INPUT_FILTERS.password, '') })),
+    [],
+  );
+
+  const handleSubmit = useCallback(
+    async (e: React.FormEvent) => {
+      e.preventDefault();
+      setError('');
+      setIsLoading(true);
+
+      if (!formData.login || !formData.password) {
+        setError('Заполните все поля');
+        setIsLoading(false);
+        return;
+      }
+
+      try {
+        if (rememberMe)
+          localStorage.setItem('savedCredentials', JSON.stringify({ login: formData.login }));
+        await login(formData);
+        router.push('/ap/intro');
+      } catch (err) {
+        setError(err instanceof Error ? err.message : 'Ошибка входа');
+      } finally {
+        setIsLoading(false);
+      }
+    },
+    [formData, login, router, rememberMe],
+  );
+
+  useEffect(() => {
+    try {
+      const saved = localStorage.getItem('savedCredentials');
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        setFormData((p) => ({ ...p, login: parsed.login || '' }));
+        setRememberMe(true);
+      }
+    } catch { /* empty */ }
+  }, []);
+
+  // ── Render ──
+
+  return (
+    <div className="min-h-screen flex items-center justify-center p-4 sm:p-6">
+      <MeshBackground />
+
+      <motion.div
+        initial={{ opacity: 0, y: 20 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1] }}
+        className="relative z-10 w-full max-w-[860px] grid grid-cols-1 md:grid-cols-2 rounded-3xl border border-white/[0.06] bg-white/[0.02] backdrop-blur-2xl overflow-hidden shadow-2xl shadow-black/30"
+      >
+        {/* ─── Left: Brand ─── */}
+        <div className="relative p-8 sm:p-10 flex flex-col justify-between overflow-hidden border-b md:border-b-0 md:border-r border-white/[0.04]">
+          {/* Mesh tint */}
+          <div
+            className="absolute inset-0 -z-10 opacity-60"
+            style={{
+              backgroundImage: [
+                'radial-gradient(at 0% 0%, rgba(59,130,246,0.15) 0%, transparent 60%)',
+                'radial-gradient(at 100% 100%, rgba(6,182,212,0.10) 0%, transparent 60%)',
+              ].join(', '),
+            }}
+          />
+
+          <div>
+            {/* Logo */}
+            <div className="w-11 h-11 rounded-xl bg-gradient-to-br from-blue-500 to-blue-700 flex items-center justify-center shadow-lg shadow-blue-600/25 mb-8">
+              <Car className="text-white" size={22} />
+            </div>
+
+            <h1 className="text-[28px] font-bold text-white tracking-tight leading-tight">
+              DealerApps
+            </h1>
+            <p className="mt-2 text-sm text-gray-400 leading-relaxed max-w-[260px]">
+              Единая платформа для управления продажами, сервисом и аналитикой автодилера.
+            </p>
+          </div>
+
+          {/* Bottom pills */}
+          <div className="mt-10 flex items-center gap-2 flex-wrap">
+            {['CRM', 'Склад', 'Финансы', 'Сервис'].map((t) => (
+              <span
+                key={t}
+                className="text-[10px] text-gray-500 border border-white/[0.06] rounded-full px-2.5 py-1 bg-white/[0.02]"
+              >
+                {t}
+              </span>
+            ))}
+          </div>
+
+          <p className="mt-4 text-[10px] text-gray-700">
+            &copy; {new Date().getFullYear()} UzAuto&ensp;·&ensp;v2.0
+          </p>
+        </div>
+
+        {/* ─── Right: Form ─── */}
+        <div className="p-8 sm:p-10 flex flex-col">
+          <h2 className="text-lg font-semibold text-white tracking-tight">Вход</h2>
+          <p className="text-xs text-gray-500 mt-1 mb-7">
+            Введите данные, полученные от администратора
+          </p>
+
+          <form onSubmit={handleSubmit} className="flex-1 flex flex-col gap-3">
+            {/* Error */}
+            <AnimatePresence>
+              {error && (
+                <motion.div
+                  initial={{ opacity: 0, height: 0 }}
+                  animate={{ opacity: 1, height: 'auto' }}
+                  exit={{ opacity: 0, height: 0 }}
+                  className="py-2.5 px-3 bg-rose-500/10 border border-rose-500/20 text-rose-400 rounded-xl text-xs flex items-center gap-2"
+                >
+                  <AlertCircle size={14} className="shrink-0" />
+                  {error}
+                </motion.div>
+              )}
+            </AnimatePresence>
+
+            {/* Username */}
+            <div className="relative group">
+              <User
+                size={16}
+                className="absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-600 group-focus-within:text-blue-400 transition-colors"
+              />
+              <input
+                type="text"
+                placeholder="Логин"
+                value={formData.login}
+                onChange={handleUsernameChange}
+                disabled={isLoading}
+                autoComplete="username"
+                className={cn(
+                  'w-full pl-10 pr-4 py-3 rounded-xl text-sm outline-none transition-all',
+                  'bg-white/[0.04] border border-white/[0.08] text-white placeholder-gray-600',
+                  'focus:border-blue-500/40 focus:ring-2 focus:ring-blue-500/10',
+                  'disabled:opacity-50',
+                )}
+              />
+            </div>
+
+            {/* Password */}
+            <div className="relative group">
+              <Lock
+                size={16}
+                className="absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-600 group-focus-within:text-blue-400 transition-colors"
+              />
+              <input
+                type={showPassword ? 'text' : 'password'}
+                placeholder="Пароль"
+                value={formData.password}
+                onChange={handlePasswordChange}
+                disabled={isLoading}
+                autoComplete="current-password"
+                className={cn(
+                  'w-full pl-10 pr-11 py-3 rounded-xl text-sm outline-none transition-all',
+                  'bg-white/[0.04] border border-white/[0.08] text-white placeholder-gray-600',
+                  'focus:border-blue-500/40 focus:ring-2 focus:ring-blue-500/10',
+                  'disabled:opacity-50',
+                )}
+              />
+              <button
+                type="button"
+                onClick={() => setShowPassword(!showPassword)}
+                className="absolute right-3.5 top-1/2 -translate-y-1/2 text-gray-600 hover:text-gray-400 transition-colors"
+              >
+                {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
+              </button>
+            </div>
+
+            {/* Remember */}
+            <label className="flex items-center gap-2 cursor-pointer group">
+              <input
+                type="checkbox"
+                checked={rememberMe}
+                onChange={(e) => setRememberMe(e.target.checked)}
+                className="w-3.5 h-3.5 rounded border-white/[0.15] bg-white/[0.04] text-blue-600 focus:ring-blue-500/30"
+              />
+              <span className="text-xs text-gray-500 group-hover:text-gray-400 transition-colors select-none">
+                Запомнить
+              </span>
+            </label>
+
+            {/* Submit */}
+            <motion.button
+              type="submit"
+              disabled={isLoading}
+              className={cn(
+                'w-full py-3 rounded-xl text-sm font-semibold transition-all mt-1',
+                'bg-blue-600 text-white shadow-lg shadow-blue-600/20',
+                'hover:bg-blue-500 hover:shadow-xl hover:shadow-blue-600/30',
+                'disabled:opacity-60',
+              )}
+              whileHover={{ scale: isLoading ? 1 : 1.01 }}
+              whileTap={{ scale: isLoading ? 1 : 0.98 }}
+            >
+              <span className="flex items-center justify-center gap-2">
+                {isLoading ? (
+                  <>
+                    <Loader2 className="animate-spin" size={16} />
+                    Вход…
+                  </>
+                ) : (
+                  <>
+                    Войти
+                    <ArrowRight size={16} />
+                  </>
+                )}
+              </span>
+            </motion.button>
+
+            {/* Demo */}
+            <button
+              type="button"
+              onClick={enterDemoMode}
+              disabled={isLoading}
+              className={cn(
+                'w-full py-2.5 rounded-xl text-xs font-medium transition-all',
+                'text-gray-500 hover:text-gray-300 hover:bg-white/[0.03]',
+                'disabled:opacity-60',
+              )}
+            >
+              <span className="flex items-center justify-center gap-1.5">
+                <Play size={12} />
+                Демо-режим
+              </span>
+            </button>
+          </form>
+        </div>
+      </motion.div>
+    </div>
+  );
+}
+
+// ============================================================================
+// Export
 // ============================================================================
 
 export default function LoginPage() {
-  const { mode } = useThemeStore();
-  const isDark = mode === 'dark';
-
   return (
-    <div className={`flex flex-col items-center justify-center min-h-screen overflow-hidden relative ${isDark ? 'dark' : ''}`}>
-      {/* Background gradient */}
-      <div className={`absolute inset-0 transition-colors duration-300 ${
-        isDark 
-          ? 'bg-gradient-to-br from-gray-900 via-purple-900/20 to-black' 
-          : 'bg-gradient-to-br from-purple-50 via-white to-purple-100'
-      } -z-10`} />
-      
-      {/* Decorative blobs */}
-      <div className="absolute inset-0 overflow-hidden -z-5 pointer-events-none">
-        <div className={`absolute top-[10%] right-[20%] w-64 h-64 ${
-          isDark ? 'bg-purple-800/20' : 'bg-purple-500/10'
-        } rounded-full blur-3xl`} />
-        <div className={`absolute bottom-[30%] left-[10%] w-72 h-72 ${
-          isDark ? 'bg-purple-700/15' : 'bg-purple-400/10'
-        } rounded-full blur-3xl`} />
-        <div className={`absolute top-[40%] left-[25%] w-80 h-80 ${
-          isDark ? 'bg-purple-600/10' : 'bg-purple-300/10'
-        } rounded-full blur-3xl`} />
-      </div>
-      
-      <div className="w-full max-w-md px-4 z-10">
-        <Suspense fallback={
-          <div className={`
-            ${isDark ? 'bg-gray-900/60' : 'bg-white/95'} 
-            backdrop-blur-md p-8 rounded-3xl shadow-2xl border 
-            ${isDark ? 'border-purple-800/30' : 'border-purple-200'}
-            flex justify-center items-center min-h-[400px]
-          `}>
-            <Loader2 className="animate-spin text-purple-600" size={32} />
-          </div>
-        }>
-          <LoginForm />
-        </Suspense>
-      </div>
-    </div>
+    <Suspense
+      fallback={
+        <div className="min-h-screen bg-[#050816] flex items-center justify-center">
+          <Loader2 className="animate-spin text-blue-500" size={40} />
+        </div>
+      }
+    >
+      <LoginPageContent />
+    </Suspense>
   );
 }

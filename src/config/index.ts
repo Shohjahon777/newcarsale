@@ -17,7 +17,8 @@ export const ENV = {
 
 export const API_CONFIG = {
   baseUrl: process.env.NEXT_PUBLIC_API_URL || '',
-  backendUrl: process.env.BACKEND_URL || 'https://crm.carsale.uz',
+  // Test environment URL (change to crm.carsale.uz for production)
+  backendUrl: process.env.BACKEND_URL || 'https://testcrm.carsale.uz',
   timeout: 30000,
   retryAttempts: 3,
 } as const;
@@ -70,6 +71,7 @@ export const ROUTES = {
   },
   dashboard: {
     home: '/dashboard',
+    intro: '/ap/intro', // Default intro/command-center after login
     colors: '/colors',
     settings: '/settings',
   },

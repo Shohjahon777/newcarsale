@@ -8,17 +8,43 @@ import type { LoginRequest, SessionData } from "@/types";
 /**
  * Login to the application
  * 
- * Biruni format for login: { p: {}, d: { login, password } }
+ * The backend expects form-urlencoded data: login=xxx&password=xxx
  * Note: The backend returns a redirect URL on success, not JSON.
  */
 export async function login(credentials: LoginRequest): Promise<string> {
-  const payload = {
-    p: {},
-    d: credentials,
-  };
   console.log('[Auth] Login attempt', { login: credentials.login });
-  const redirectUrl = await apiPostForRedirect("core/s$logon", payload);
-  return redirectUrl;
+  
+  // Send as form data (application/x-www-form-urlencoded)
+  const formData = new URLSearchParams();
+  formData.append('login', credentials.login);
+  formData.append('password', credentials.password);
+  
+  const response = await fetch('/b/core/s$logon', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/x-www-form-urlencoded',
+    },
+    credentials: 'include',
+    body: formData.toString(),
+  });
+  
+  const text = await response.text();
+  console.log('[Auth] Login response:', text.substring(0, 100));
+  
+  if (!response.ok) {
+    throw new Error(text.trim() || `Login failed: ${response.status}`);
+  }
+  
+  // Check for error messages in response
+  const trimmedText = text.trim();
+  if (trimmedText.includes('Неправильный') || 
+      trimmedText.includes('ошибка') || 
+      trimmedText.includes('error') ||
+      trimmedText.includes('Error')) {
+    throw new Error(trimmedText);
+  }
+  
+  return text;
 }
 
 /**

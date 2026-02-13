@@ -3,10 +3,22 @@
  * 
  * Parses legacy Biruni HTML files and generates TypeScript GridSchema configs.
  * 
- * Usage:
- *   npx ts-node scripts/parse-html-forms.ts
- *   npx ts-node scripts/parse-html-forms.ts --module ap
- *   npx ts-node scripts/parse-html-forms.ts --file dealer_list.html
+ * NEW MODULAR OUTPUT (recommended):
+ *   npx tsx scripts/parse-html-forms.ts --form=ap/dealer_list
+ *   npx tsx scripts/parse-html-forms.ts --module=ap --whitelist
+ *   npx tsx scripts/parse-html-forms.ts --form=ap/account_reference --overwrite
+ * 
+ * LEGACY SINGLE FILE OUTPUT (deprecated):
+ *   npx tsx scripts/parse-html-forms.ts --legacy
+ * 
+ * Options:
+ *   --form=<module/form>   Generate single form config (e.g. ap/dealer_list)
+ *   --module=<name>        Generate forms for a module (requires --whitelist or explicit forms)
+ *   --whitelist            Use whitelist from scripts/generate-whitelist.json
+ *   --overwrite            Overwrite existing config files
+ *   --list                 List available forms without generating
+ *   --legacy               Output to single generated-forms.tsx (deprecated)
+ *   --dry-run              Show what would be generated without writing files
  */
 
 import * as fs from 'fs';
@@ -47,27 +59,79 @@ interface ParsedForm {
   filePath: string;
   module: string;
   formName: string;
+  canonicalPath: string; // Full path like ap/dealer_list
   grids: ParsedGrid[];
   queries: string[];
   actions: string[];
+}
+
+interface FormPathMapping {
+  [canonicalPath: string]: string; // canonical path -> legacy HTML file
+}
+
+interface WhitelistConfig {
+  whitelist: string[];    // Forms safe to auto-generate
+  manualOnly: string[];   // Forms that must not be auto-generated
+}
+
+// ============================================================================
+// Configuration Loading
+// ============================================================================
+
+const SCRIPTS_DIR = __dirname;
+const PROJECT_ROOT = path.resolve(SCRIPTS_DIR, '..');
+const LEGACY_FORMS_PATH = path.resolve(PROJECT_ROOT, '../carsale/page/form');
+const OUTPUT_DIR = path.resolve(PROJECT_ROOT, 'src/config/forms');
+const MAPPING_FILE = path.resolve(SCRIPTS_DIR, 'form-path-mapping.json');
+const WHITELIST_FILE = path.resolve(SCRIPTS_DIR, 'generate-whitelist.json');
+
+function loadMapping(): FormPathMapping {
+  if (fs.existsSync(MAPPING_FILE)) {
+    return JSON.parse(fs.readFileSync(MAPPING_FILE, 'utf-8'));
+  }
+  return {};
+}
+
+function loadWhitelist(): WhitelistConfig {
+  if (fs.existsSync(WHITELIST_FILE)) {
+    return JSON.parse(fs.readFileSync(WHITELIST_FILE, 'utf-8'));
+  }
+  return { whitelist: [], manualOnly: [] };
 }
 
 // ============================================================================
 // Parser Functions
 // ============================================================================
 
-function parseHtmlFile(filePath: string): ParsedForm | null {
-  const content = fs.readFileSync(filePath, 'utf-8');
-  const fileName = path.basename(filePath, '.html');
-  const module = path.basename(path.dirname(filePath));
+function resolveHtmlFile(canonicalPath: string, mapping: FormPathMapping): string | null {
+  // Check mapping first
+  if (mapping[canonicalPath]) {
+    const mappedFile = path.join(LEGACY_FORMS_PATH, mapping[canonicalPath]);
+    if (fs.existsSync(mappedFile)) {
+      return mappedFile;
+    }
+    console.warn(`Warning: Mapped file not found: ${mappedFile}`);
+  }
+  
+  // Default: assume module/formName.html
+  const defaultFile = path.join(LEGACY_FORMS_PATH, `${canonicalPath}.html`);
+  if (fs.existsSync(defaultFile)) {
+    return defaultFile;
+  }
+  
+  return null;
+}
 
-  // Skip non-list files for grid parsing
-  // (but we still extract info for reference)
+function parseHtmlFile(filePath: string, canonicalPath: string): ParsedForm | null {
+  const content = fs.readFileSync(filePath, 'utf-8');
+  const [module, ...rest] = canonicalPath.split('/');
+  const formName = rest.join('/') || path.basename(filePath, '.html');
 
   const result: ParsedForm = {
     filePath,
     module,
-    formName: fileName,
+    formName,
+    canonicalPath,
     grids: [],
     queries: [],
     actions: [],
@@ -203,50 +267,124 @@ function parseGrid(attrs: string, content: string): ParsedGrid | null {
 }
 
 function extractAttr(attrs: string, name: string): string | null {
-  // Match name="value" or name='value'
   const regex = new RegExp(`${name}=["']([^"']+)["']`, 'i');
   const match = attrs.match(regex);
   return match ? match[1] : null;
 }
 
 // ============================================================================
-// Code Generation
+// Per-Form Code Generation (NEW)
 // ============================================================================
 
-function generateGridSchema(form: ParsedForm): string {
+function generatePerFormFile(form: ParsedForm): string {
   if (form.grids.length === 0) {
     return '';
   }
 
-  const grid = form.grids[0]; // Primary grid
-  // Include module prefix to avoid naming conflicts between modules
-  const modulePrefix = toPascalCase(form.module);
-  const baseFormName = form.formName.replace(/_list$/, '');
-  const configName = toCamelCase(form.module) + toPascalCase(form.formName) + 'Config';
-  const entityName = modulePrefix + toPascalCase(baseFormName);
-  // Use &table format for Biruni framework compatibility
-  // e.g., ap/dealer_list&table (not ap/dealer$list)
-  const queryPath = `${form.module}/${form.formName}&table`;
-
-  // Determine ID field
+  const grid = form.grids[0];
+  const baseFormName = form.formName.replace(/_list$/, '').replace(/\//g, '_');
+  const entityName = toPascalCase(baseFormName);
+  const configName = toCamelCase(baseFormName.replace(/_list$/, '')) + 'ListConfig';
+  const queryPath = `${form.canonicalPath}&table`;
   const idField = grid.required?.[0] || 'id';
 
-  let code = `
-/**
+  // Generate the entity interface
+  const entityInterface = generateEntityInterfacePerForm(form, entityName, idField);
+  
+  // Generate the schema
+  const schemaCode = generateSchemaPerForm(form, grid, entityName, configName, queryPath, idField);
+
+  return `/**
  * ${entityName} List Configuration
- * Generated from: ${form.filePath}
+ * 
+ * @module ${form.module}
+ * @form ${form.formName}
+ * @pageType list
+ * @generated true
+ * @generatedFrom ${form.filePath}
+ * @generatedAt ${new Date().toISOString()}
+ * 
+ * NOTE: This is an auto-generated file. If you need custom logic,
+ * move this to manual-only list and edit by hand.
  */
-export const ${configName}: GridSchema<${entityName}> = {
+
+import type { GridSchema } from '@/types';
+import { renderStatusBadge } from '../shared';
+
+// ============================================================================
+// Entity Interface
+// ============================================================================
+
+${entityInterface}
+
+// ============================================================================
+// Grid Schema
+// ============================================================================
+
+${schemaCode}
+
+export default ${configName};
+`;
+}
+
+function generateEntityInterfacePerForm(form: ParsedForm, entityName: string, idField: string): string {
+  if (form.grids.length === 0) return '';
+
+  const grid = form.grids[0];
+  const allFields = new Set<string>();
+  
+  grid.required?.forEach(f => sanitizeFieldNames(f).forEach(sf => allFields.add(sf)));
+  grid.columns.forEach(c => sanitizeFieldNames(c.name).forEach(sf => allFields.add(sf)));
+  grid.extraColumns?.forEach(f => sanitizeFieldNames(f).forEach(sf => allFields.add(sf)));
+  grid.filters.forEach(f => {
+    sanitizeFieldNames(f.name).forEach(sf => allFields.add(sf));
+    if (f.decorateWith) {
+      sanitizeFieldNames(f.decorateWith).forEach(sf => allFields.add(sf));
+    }
+  });
+
+  let code = `export interface ${entityName} {
+  ${idField}: number;`;
+
+  allFields.forEach(field => {
+    if (field === idField) return;
+    
+    let type = 'string';
+    if (field.endsWith('_id')) type = 'number';
+    else if (field.endsWith('_date')) type = 'string';
+    else if (field === 'state') type = 'string';
+    else if (field.endsWith('_count')) type = 'number';
+    else if (field.endsWith('_value')) type = 'number';
+    
+    code += `
+  ${field}?: ${type};`;
+  });
+
+  code += `
+}`;
+
+  return code;
+}
+
+function generateSchemaPerForm(
+  form: ParsedForm, 
+  grid: ParsedGrid, 
+  entityName: string, 
+  configName: string, 
+  queryPath: string, 
+  idField: string
+): string {
+  let code = `export const ${configName}: GridSchema<${entityName}> = {
   name: '${form.formName}',
   queryPath: '${queryPath}',
   columns: [
-${grid.columns.map(col => generateColumnDef(col)).join(',\n')}
+${grid.columns.map(col => generateColumnDefPerForm(col)).join(',\n')}
   ],`;
 
   if (grid.filters.length > 0) {
     code += `
   filters: [
-${grid.filters.map(f => generateFilterDef(f)).join(',\n')}
+${grid.filters.map(f => generateFilterDefPerForm(f)).join(',\n')}
   ],`;
   }
 
@@ -284,7 +422,6 @@ ${grid.filters.map(f => generateFilterDef(f)).join(',\n')}
   getRowId: (row) => row.${idField},
   actions: {`;
 
-  // Add standard actions based on detected fi actions
   if (form.actions.includes('add')) {
     code += `
     add: {
@@ -310,9 +447,8 @@ ${grid.filters.map(f => generateFilterDef(f)).join(',\n')}
     },`;
   }
 
-  // Add custom row actions
   const customActions = form.actions.filter(a => 
-    !['add', 'edit', 'delete', 'save'].includes(a)
+    !['add', 'edit', 'delete', 'save', 'view'].includes(a)
   );
   
   if (customActions.length > 0) {
@@ -329,19 +465,17 @@ ${customActions.slice(0, 5).map(a => `      {
 
   code += `
   },
-};
-`;
+};`;
 
   return code;
 }
 
-function generateColumnDef(col: ParsedColumn): string {
+function generateColumnDefPerForm(col: ParsedColumn): string {
   let def = `    { 
       name: '${col.name}', 
       label: '${toLabel(col.name)}'`;
 
   if (col.size) {
-    // Convert old ratio-based size to pixel width
     const width = Math.round(col.size * 40);
     def += `, 
       width: ${width}`;
@@ -357,18 +491,16 @@ function generateColumnDef(col: ParsedColumn): string {
       asHtml: true`;
   }
 
-  // Add sortable/searchable based on common patterns
   if (['name', 'code', 'login'].includes(col.name)) {
     def += `,
       sortable: true,
       searchable: true`;
   }
 
-  // Add status renderer for state columns
   if (col.name === 'state_name' || col.name.endsWith('_state_name')) {
     const stateField = col.name.replace('_name', '');
     def += `,
-      render: (row) => renderStatusBadge(row, (row as unknown as Record<string, unknown>)['${stateField}'])`;
+      render: (row) => renderStatusBadge(row, row.${stateField})`;
   }
 
   def += ` 
@@ -377,7 +509,7 @@ function generateColumnDef(col: ParsedColumn): string {
   return def;
 }
 
-function generateFilterDef(filter: ParsedFilter): string {
+function generateFilterDefPerForm(filter: ParsedFilter): string {
   let def = `    { 
       name: '${filter.name}'`;
 
@@ -405,73 +537,15 @@ function generateFilterDef(filter: ParsedFilter): string {
   return def;
 }
 
-/**
- * Sanitize and split field names (handles comma-separated fields)
- */
+// ============================================================================
+// Utilities
+// ============================================================================
+
 function sanitizeFieldNames(fieldName: string): string[] {
-  // Split by comma and trim whitespace
   return fieldName.split(',')
     .map(f => f.trim())
     .filter(f => f && /^[a-zA-Z_][a-zA-Z0-9_]*$/.test(f));
 }
-
-function generateEntityInterface(form: ParsedForm): string {
-  if (form.grids.length === 0) return '';
-
-  const grid = form.grids[0];
-  // Include module prefix to avoid naming conflicts
-  const modulePrefix = toPascalCase(form.module);
-  const entityName = modulePrefix + toPascalCase(form.formName.replace(/_list$/, ''));
-  const idField = grid.required?.[0] || 'id';
-
-  const allFields = new Set<string>();
-  
-  // Add required fields
-  grid.required?.forEach(f => sanitizeFieldNames(f).forEach(sf => allFields.add(sf)));
-  
-  // Add column fields
-  grid.columns.forEach(c => sanitizeFieldNames(c.name).forEach(sf => allFields.add(sf)));
-  
-  // Add extra columns
-  grid.extraColumns?.forEach(f => sanitizeFieldNames(f).forEach(sf => allFields.add(sf)));
-  
-  // Add filter fields
-  grid.filters.forEach(f => {
-    sanitizeFieldNames(f.name).forEach(sf => allFields.add(sf));
-    if (f.decorateWith) {
-      sanitizeFieldNames(f.decorateWith).forEach(sf => allFields.add(sf));
-    }
-  });
-
-  let code = `
-export interface ${entityName} {
-  ${idField}: number;`;
-
-  allFields.forEach(field => {
-    if (field === idField) return;
-    
-    // Guess type based on field name
-    let type = 'string';
-    if (field.endsWith('_id')) type = 'number';
-    else if (field.endsWith('_date')) type = 'string';
-    else if (field === 'state') type = 'string';
-    else if (field.endsWith('_count')) type = 'number';
-    else if (field.endsWith('_value')) type = 'number';
-    
-    code += `
-  ${field}?: ${type};`;
-  });
-
-  code += `
-}
-`;
-
-  return code;
-}
-
-// ============================================================================
-// Utilities
-// ============================================================================
 
 function toCamelCase(str: string): string {
   return str.replace(/_([a-z])/g, (_, letter) => letter.toUpperCase());
@@ -483,20 +557,100 @@ function toPascalCase(str: string): string {
 }
 
 function toLabel(fieldName: string): string {
-  // Convert snake_case to Title Case
   return fieldName
     .replace(/_/g, ' ')
     .replace(/\b\w/g, c => c.toUpperCase());
 }
 
+function ensureDir(dir: string): void {
+  if (!fs.existsSync(dir)) {
+    fs.mkdirSync(dir, { recursive: true });
+  }
+}
+
 // ============================================================================
-// Main
+// Legacy Single-File Generation (deprecated)
+// ============================================================================
+
+function generateLegacySingleFile(parsedForms: ParsedForm[]): void {
+  const generatedCode: string[] = [];
+  const generatedInterfaces: string[] = [];
+
+  for (const form of parsedForms) {
+    const modulePrefix = toPascalCase(form.module);
+    const baseFormName = form.formName.replace(/_list$/, '');
+    const entityName = modulePrefix + toPascalCase(baseFormName);
+    const idField = form.grids[0]?.required?.[0] || 'id';
+    
+    const interfaceCode = generateEntityInterfacePerForm(form, entityName, idField);
+    const schemaCode = generateLegacySchema(form, entityName);
+    
+    if (interfaceCode) generatedInterfaces.push(interfaceCode);
+    if (schemaCode) generatedCode.push(schemaCode);
+  }
+
+  const outputFile = path.resolve(PROJECT_ROOT, 'src/config/generated-forms.tsx');
+  
+  const fullCode = `/**
+ * Auto-Generated Form Configurations
+ * 
+ * Generated from legacy HTML files by parse-html-forms.ts
+ * Generated on: ${new Date().toISOString()}
+ * 
+ * DO NOT EDIT MANUALLY - Regenerate with:
+ *   npx tsx scripts/parse-html-forms.ts --legacy
+ * 
+ * @deprecated Use per-form files in src/config/forms/{module}/ instead
+ */
+
+import React from 'react';
+import type { GridSchema } from '@/types';
+import { renderStatusBadge } from './forms/shared';
+
+// ============================================================================
+// Entity Interfaces
+// ============================================================================
+${generatedInterfaces.join('\n')}
+
+// ============================================================================
+// Grid Configurations
+// ============================================================================
+${generatedCode.join('\n')}
+
+// ============================================================================
+// Registry
+// ============================================================================
+
+export const GENERATED_FORM_REGISTRY: Record<string, GridSchema<unknown>> = {
+${parsedForms.map(f => `  '${f.canonicalPath}': ${toCamelCase(f.module)}${toPascalCase(f.formName)}Config as GridSchema<unknown>,`).join('\n')}
+};
+`;
+
+  fs.writeFileSync(outputFile, fullCode, 'utf-8');
+  console.log(`✓ Generated ${parsedForms.length} form configs to: ${outputFile}`);
+}
+
+function generateLegacySchema(form: ParsedForm, entityName: string): string {
+  if (form.grids.length === 0) return '';
+
+  const grid = form.grids[0];
+  const configName = toCamelCase(form.module) + toPascalCase(form.formName) + 'Config';
+  const queryPath = `${form.canonicalPath}&table`;
+  const idField = grid.required?.[0] || 'id';
+
+  return generateSchemaPerForm(form, grid, entityName, configName, queryPath, idField);
+}
+
+// ============================================================================
+// File Discovery
 // ============================================================================
 
 function findHtmlFiles(dir: string, pattern?: string): string[] {
   const files: string[] = [];
   
   function walk(currentDir: string) {
+    if (!fs.existsSync(currentDir)) return;
+    
     const entries = fs.readdirSync(currentDir, { withFileTypes: true });
     
     for (const entry of entries) {
@@ -516,95 +670,162 @@ function findHtmlFiles(dir: string, pattern?: string): string[] {
   return files;
 }
 
+// ============================================================================
+// Main
+// ============================================================================
+
 function main() {
   const args = process.argv.slice(2);
-  const moduleArg = args.find(a => a.startsWith('--module='))?.split('=')[1];
-  const fileArg = args.find(a => a.startsWith('--file='))?.split('=')[1];
-  const listOnly = args.includes('--list');
-
-  // Path to old HTML forms
-  const formsPath = path.resolve(__dirname, '../../carsale/page/form');
   
-  if (!fs.existsSync(formsPath)) {
-    console.error(`Forms directory not found: ${formsPath}`);
+  // Parse arguments
+  const formArg = args.find(a => a.startsWith('--form='))?.split('=')[1];
+  const moduleArg = args.find(a => a.startsWith('--module='))?.split('=')[1];
+  const useWhitelist = args.includes('--whitelist');
+  const overwrite = args.includes('--overwrite');
+  const listOnly = args.includes('--list');
+  const legacyMode = args.includes('--legacy');
+  const dryRun = args.includes('--dry-run');
+
+  // Load configuration
+  const mapping = loadMapping();
+  const whitelistConfig = loadWhitelist();
+
+  if (!fs.existsSync(LEGACY_FORMS_PATH)) {
+    console.error(`Legacy forms directory not found: ${LEGACY_FORMS_PATH}`);
     process.exit(1);
   }
 
-  let searchPath = formsPath;
-  if (moduleArg) {
-    searchPath = path.join(formsPath, moduleArg);
-  }
+  // Determine which forms to process
+  let formsToProcess: string[] = [];
 
-  const htmlFiles = findHtmlFiles(searchPath, fileArg);
-  
-  // Filter to only list files for grid generation
-  const listFiles = htmlFiles.filter(f => f.includes('_list.html'));
+  if (formArg) {
+    // Single form mode
+    formsToProcess = [formArg];
+  } else if (moduleArg) {
+    // Module mode - find forms in module
+    const moduleDir = path.join(LEGACY_FORMS_PATH, moduleArg);
+    const htmlFiles = findHtmlFiles(moduleDir);
+    const listFiles = htmlFiles.filter(f => f.includes('_list.html'));
+    
+    formsToProcess = listFiles.map(f => {
+      const relativePath = path.relative(LEGACY_FORMS_PATH, f);
+      return relativePath.replace(/\.html$/, '').replace(/\\/g, '/');
+    });
 
-  console.log(`Found ${htmlFiles.length} HTML files (${listFiles.length} list pages)`);
+    // Filter by whitelist if requested
+    if (useWhitelist) {
+      formsToProcess = formsToProcess.filter(p => 
+        whitelistConfig.whitelist.includes(p) && 
+        !whitelistConfig.manualOnly.includes(p)
+      );
+    }
+  } else if (legacyMode) {
+    // Legacy mode - all list files
+    const htmlFiles = findHtmlFiles(LEGACY_FORMS_PATH);
+    const listFiles = htmlFiles.filter(f => f.includes('_list.html'));
+    
+    formsToProcess = listFiles.map(f => {
+      const relativePath = path.relative(LEGACY_FORMS_PATH, f);
+      return relativePath.replace(/\.html$/, '').replace(/\\/g, '/');
+    });
+  } else {
+    console.log(`
+HTML Form Parser - Modular Output
 
-  if (listOnly) {
-    listFiles.forEach(f => console.log(f));
+Usage:
+  npx tsx scripts/parse-html-forms.ts --form=ap/dealer_list    # Generate single form
+  npx tsx scripts/parse-html-forms.ts --module=ap --whitelist  # Generate whitelisted forms in module
+  npx tsx scripts/parse-html-forms.ts --list                   # List available forms
+  npx tsx scripts/parse-html-forms.ts --legacy                 # Generate single file (deprecated)
+
+Options:
+  --form=<path>     Generate single form (e.g. ap/dealer_list)
+  --module=<name>   Process forms in a module
+  --whitelist       Only process whitelisted forms
+  --overwrite       Overwrite existing files
+  --list            List forms without generating
+  --dry-run         Show what would be generated
+  --legacy          Output to single generated-forms.tsx
+
+Configuration files:
+  scripts/form-path-mapping.json   - Map canonical paths to legacy HTML files
+  scripts/generate-whitelist.json  - Whitelist and manual-only forms
+`);
     return;
   }
 
-  // Parse and generate
-  const parsedForms: ParsedForm[] = [];
-  const generatedCode: string[] = [];
-  const generatedInterfaces: string[] = [];
+  // Filter out manual-only forms
+  formsToProcess = formsToProcess.filter(p => !whitelistConfig.manualOnly.includes(p));
 
-  for (const file of listFiles) {
-    const parsed = parseHtmlFile(file);
-    if (parsed && parsed.grids.length > 0) {
-      parsedForms.push(parsed);
+  console.log(`\nForms to process: ${formsToProcess.length}`);
+
+  if (listOnly) {
+    formsToProcess.forEach(f => console.log(`  ${f}`));
+    return;
+  }
+
+  // Process forms
+  const parsedForms: ParsedForm[] = [];
+
+  for (const canonicalPath of formsToProcess) {
+    const htmlFile = resolveHtmlFile(canonicalPath, mapping);
+    
+    if (!htmlFile) {
+      console.warn(`✗ HTML file not found for: ${canonicalPath}`);
+      continue;
+    }
+
+    const parsed = parseHtmlFile(htmlFile, canonicalPath);
+    
+    if (!parsed || parsed.grids.length === 0) {
+      console.warn(`✗ No grid found in: ${canonicalPath}`);
+      continue;
+    }
+
+    parsedForms.push(parsed);
+    console.log(`✓ Parsed: ${canonicalPath}`);
+  }
+
+  if (parsedForms.length === 0) {
+    console.log('\nNo forms to generate.');
+    return;
+  }
+
+  // Generate output
+  if (legacyMode) {
+    if (!dryRun) {
+      generateLegacySingleFile(parsedForms);
+    } else {
+      console.log('\n[Dry run] Would generate single file with', parsedForms.length, 'forms');
+    }
+  } else {
+    // Per-form output
+    for (const form of parsedForms) {
+      const [module, ...rest] = form.canonicalPath.split('/');
+      const formFileName = rest.length > 0 ? rest.join('_') : form.formName;
+      const outputDir = path.join(OUTPUT_DIR, module);
+      const outputFile = path.join(outputDir, `${formFileName}.ts`);
+
+      // Check if file exists
+      if (fs.existsSync(outputFile) && !overwrite) {
+        console.log(`⊘ Skipped (exists): ${outputFile}`);
+        continue;
+      }
+
+      const code = generatePerFormFile(form);
       
-      const interfaceCode = generateEntityInterface(parsed);
-      const schemaCode = generateGridSchema(parsed);
-      
-      if (interfaceCode) generatedInterfaces.push(interfaceCode);
-      if (schemaCode) generatedCode.push(schemaCode);
-      
-      console.log(`✓ Parsed: ${parsed.module}/${parsed.formName}`);
+      if (dryRun) {
+        console.log(`\n[Dry run] Would write: ${outputFile}`);
+        console.log(code.substring(0, 500) + '...\n');
+      } else {
+        ensureDir(outputDir);
+        fs.writeFileSync(outputFile, code, 'utf-8');
+        console.log(`✓ Generated: ${outputFile}`);
+      }
     }
   }
 
-  // Output generated code
-  const outputFile = path.resolve(__dirname, '../src/config/generated-forms.tsx');
-  
-  const fullCode = `/**
- * Auto-Generated Form Configurations
- * 
- * Generated from legacy HTML files by parse-html-forms.ts
- * Generated on: ${new Date().toISOString()}
- * 
- * DO NOT EDIT MANUALLY - Regenerate with:
- *   npx ts-node scripts/parse-html-forms.ts
- */
-
-import React from 'react';
-import type { GridSchema } from '@/types';
-import { renderStatusBadge } from './formRegistry';
-
-// ============================================================================
-// Entity Interfaces
-// ============================================================================
-${generatedInterfaces.join('\n')}
-
-// ============================================================================
-// Grid Configurations
-// ============================================================================
-${generatedCode.join('\n')}
-
-// ============================================================================
-// Registry
-// ============================================================================
-
-export const GENERATED_FORM_REGISTRY: Record<string, GridSchema<unknown>> = {
-${parsedForms.map(f => `  '${f.module}/${f.formName}': ${toCamelCase(f.module)}${toPascalCase(f.formName)}Config as GridSchema<unknown>,`).join('\n')}
-};
-`;
-
-  fs.writeFileSync(outputFile, fullCode, 'utf-8');
-  console.log(`\n✓ Generated ${parsedForms.length} form configs to: ${outputFile}`);
+  console.log(`\n✓ Done. Processed ${parsedForms.length} forms.`);
 }
 
 main();

@@ -35,7 +35,7 @@ export default function ContentLoader() {
             animate={{ rotate: 360 }}
             transition={{ duration: 1, repeat: Infinity, ease: 'linear' }}
           >
-            <Loader2 size={48} className="text-purple-500" />
+            <Loader2 size={48} className="text-blue-500" />
           </motion.div>
         </motion.div>
       )}

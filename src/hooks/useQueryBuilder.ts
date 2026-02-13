@@ -3,6 +3,7 @@
 import { useState, useCallback, useMemo, useRef, useEffect } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { apiQuery, exportExcel } from "@/lib/api/client";
+import { toast } from "@/components/ui/toast";
 import type { 
   FilterClause, 
   FilterOperator, 
@@ -345,7 +346,15 @@ export function useQueryBuilder<T = unknown>(
       ),
     enabled: options.enabled !== false,
     staleTime: options.staleTime ?? 5 * 60 * 1000, // 5 minutes default
+    retry: false, // Don't retry on error — show toast immediately
   });
+
+  // Show toast on API error
+  useEffect(() => {
+    if (query.error) {
+      toast.error(`Ошибка загрузки данных: ${query.error.message || 'Неизвестная ошибка'}`);
+    }
+  }, [query.error]);
 
   // ============================================================================
   // Computed Values
@@ -522,6 +531,8 @@ export function useQueryBuilder<T = unknown>(
       const exportColumns = columns || effectiveColumns;
       const name = fileName || `export_${new Date().toISOString().slice(0, 10)}.xlsx`;
       await exportExcel(path, exportColumns, effectiveFilters || [], name);
+    } catch (err) {
+      toast.error(`Ошибка экспорта: ${err instanceof Error ? err.message : 'Неизвестная ошибка'}`);
     } finally {
       setIsExporting(false);
     }
@@ -569,6 +580,8 @@ export function useQueryBuilder<T = unknown>(
       a.download = fileName || `export_${new Date().toISOString().slice(0, 10)}.csv`;
       a.click();
       window.URL.revokeObjectURL(url);
+    } catch (err) {
+      toast.error(`Ошибка экспорта CSV: ${err instanceof Error ? err.message : 'Неизвестная ошибка'}`);
     } finally {
       setIsExporting(false);
     }

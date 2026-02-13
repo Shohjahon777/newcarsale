@@ -77,7 +77,7 @@ const ColumnItem = memo(function ColumnItem({
         className={cn(
           'p-1 rounded transition-colors',
           visible
-            ? 'text-purple-400 hover:text-purple-300'
+            ? 'text-blue-400 hover:text-blue-300'
             : 'text-gray-500 hover:text-gray-400'
         )}
       >

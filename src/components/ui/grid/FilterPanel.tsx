@@ -22,20 +22,20 @@ import type { FilterDef, FilterOperator } from '@/types';
 
 const panelStyles = {
   container: {
-    dark: 'bg-[#1e1e2d] border-gray-800',
-    light: 'bg-white border-gray-200',
+    dark: 'bg-gray-900/95 backdrop-blur-2xl border-white/[0.08]',
+    light: 'bg-white/95 backdrop-blur-2xl border-gray-200/80',
   },
   input: {
-    dark: 'bg-gray-800 border-gray-700 text-gray-200 placeholder-gray-500 focus:border-purple-500',
-    light: 'bg-white border-gray-200 text-gray-900 placeholder-gray-400 focus:border-purple-500',
+    dark: 'bg-white/[0.04] border-white/[0.08] text-gray-200 placeholder-gray-500 focus:border-blue-500/50',
+    light: 'bg-white/80 border-gray-200/80 text-gray-900 placeholder-gray-400 focus:border-blue-400',
   },
   preset: {
-    dark: 'bg-gray-800/50 border-gray-700 hover:border-purple-500/50',
-    light: 'bg-gray-50 border-gray-200 hover:border-purple-500/50',
+    dark: 'bg-white/[0.03] border-white/[0.06] hover:border-blue-500/30',
+    light: 'bg-gray-50/80 border-gray-200/60 hover:border-blue-400/50',
   },
   presetActive: {
-    dark: 'bg-purple-500/20 border-purple-500/50',
-    light: 'bg-purple-50 border-purple-500/50',
+    dark: 'bg-blue-500/10 border-blue-500/30',
+    light: 'bg-blue-50 border-blue-400/50',
   },
 };
 
@@ -461,7 +461,7 @@ export const FilterPanel = memo(function FilterPanel() {
                       <span className="text-xs font-medium truncate">{preset.name}</span>
                       <div className="flex items-center gap-1">
                         {preset.pinned && (
-                          <Pin size={10} className="text-purple-400" />
+                          <Pin size={10} className="text-blue-400" />
                         )}
                         <button
                           onClick={(e) => {
@@ -530,7 +530,7 @@ export const FilterPanel = memo(function FilterPanel() {
               <Button
                 variant="default"
                 size="sm"
-                className="flex-1 bg-purple-600 hover:bg-purple-700"
+                className="flex-1 bg-blue-600 hover:bg-blue-700"
                 onClick={applyFilters}
               >
                 Применить

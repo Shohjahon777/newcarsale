@@ -177,8 +177,8 @@ function ActivityList({ items, title, description, viewAllLabel, isDark }: Activ
         <button className={`
           text-sm font-medium px-3 py-1.5 rounded-lg transition-colors
           ${isDark 
-            ? 'text-purple-400 hover:bg-purple-500/10' 
-            : 'text-purple-600 hover:bg-purple-50'
+            ? 'text-blue-400 hover:bg-blue-500/10' 
+            : 'text-blue-600 hover:bg-blue-50'
           }
         `}>
           {viewAllLabel}
@@ -279,7 +279,7 @@ export default function DashboardPage() {
             <div>
               <h1 className={`text-3xl font-bold mb-1 ${isDark ? 'text-white' : 'text-gray-900'}`}>
                 {t.pageTitle}
-                {user?.name && <span className="text-purple-500">, {user.name}</span>}
+                {user?.name && <span className="text-blue-500">, {user.name}</span>}
               </h1>
               <p className={`text-sm ${isDark ? 'text-gray-400' : 'text-gray-600'}`}>
                 {t.pageSubtitle}

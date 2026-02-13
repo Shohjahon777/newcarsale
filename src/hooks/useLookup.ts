@@ -66,6 +66,9 @@ export interface UseLookupOptions<T extends LookupItem = LookupItem> {
   /** Additional filter params */
   extraParams?: Record<string, unknown>;
   
+  /** When false, skips fetching (e.g. for dependent lookups) */
+  enabled?: boolean;
+  
   /** Enable keyboard navigation */
   enableKeyboard?: boolean;
   
@@ -130,6 +133,7 @@ export function useLookup<T extends LookupItem = LookupItem>(
     staticOptions,
     transform,
     extraParams = {},
+    enabled: optionsEnabled = true,
     enableKeyboard = true,
     fetchOnOpen = false,
     cacheTime = 5 * 60 * 1000, // 5 minutes
@@ -186,12 +190,13 @@ export function useLookup<T extends LookupItem = LookupItem>(
 
   // Determine if we should fetch
   const shouldFetch = useMemo(() => {
+    if (!optionsEnabled) return false;
     if (staticOptions) return false;
     if (!isOpen && !fetchOnOpen) return false;
     if (minChars > 0 && debouncedSearch.length < minChars) return false;
     if (parentField && parentValue === undefined) return false;
     return true;
-  }, [staticOptions, isOpen, fetchOnOpen, minChars, debouncedSearch, parentField, parentValue]);
+  }, [optionsEnabled, staticOptions, isOpen, fetchOnOpen, minChars, debouncedSearch, parentField, parentValue]);
 
   // Query for fetching options
   const {

@@ -47,7 +47,7 @@ export const LoadingSpinner = memo(function LoadingSpinner({
       >
         <Loader2 
           size={iconSize} 
-          className={isDark ? 'text-purple-400' : 'text-purple-600'} 
+          className={isDark ? 'text-blue-400' : 'text-blue-600'} 
         />
       </motion.div>
       {text && (

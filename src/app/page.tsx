@@ -4,6 +4,7 @@ import { useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { useAuth } from "@/contexts/AuthContext";
 import { LoadingSpinner } from "@/components/ui";
+import { ROUTES } from "@/config";
 
 export default function Home() {
   const { isAuthenticated, isLoading } = useAuth();
@@ -12,7 +13,7 @@ export default function Home() {
   useEffect(() => {
     if (!isLoading) {
       if (isAuthenticated) {
-        router.replace("/dashboard");
+        router.replace(ROUTES.dashboard.intro);
       } else {
         router.replace("/login");
       }

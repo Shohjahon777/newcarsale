@@ -288,6 +288,131 @@ export async function apiDelete(
   await apiPost(`${path}$delete`, payload);
 }
 
+// ============================================================================
+// Model (Form Permissions) API
+// ============================================================================
+
+/**
+ * Parsed action from the &model response
+ */
+export interface ModalAction {
+  /** Action key (e.g., 'add', 'edit', 'delete', 'import', custom keys) */
+  key: string;
+  /** Display title for the action button */
+  title: string;
+  /** URI for dialog/redirect actions (empty string if server-side POST) */
+  uri: string;
+  /** Action type: 'S' = server POST, 'D' = dialog, 'R' = replace page, 'C' = clear & open */
+  type: string;
+}
+
+/**
+ * Parsed &model response
+ */
+export interface ModalResponse {
+  /** Form path */
+  form: string;
+  /** Page title from server */
+  title: string;
+  /** Form mode */
+  mode: string;
+  /** Parsed action definitions */
+  actions: ModalAction[];
+  /** Whether user is filial head */
+  isHead: boolean;
+  /** Whether user is filial (not head) */
+  isFilial: boolean;
+  /** Whether the form is a favorite */
+  isFavorite: boolean;
+  /** Page model data (third element of response array) */
+  model: unknown;
+  /** Raw metadata from server */
+  raw: Record<string, unknown>;
+}
+
+/**
+ * Convert columnar actions format to array of action objects.
+ *
+ * Biruni &model returns actions as a matrix (array of arrays):
+ *   actions[0] = keys array
+ *   actions[1] = titles array
+ *   actions[2] = URIs array
+ *   actions[3] = types array
+ *
+ * This maps them to [{key, title, uri, type}, ...]
+ */
+function mapMatrix(columns: unknown[][]): ModalAction[] {
+  if (!columns || columns.length < 2) return [];
+
+  const keys = columns[0] || [];
+  const titles = columns[1] || [];
+  const uris = columns[2] || [];
+  const types = columns[3] || [];
+
+  const length = keys.length;
+  const result: ModalAction[] = [];
+
+  for (let i = 0; i < length; i++) {
+    result.push({
+      key: String(keys[i] || ''),
+      title: String(titles[i] || ''),
+      uri: String(uris[i] || ''),
+      type: String(types[i] || ''),
+    });
+  }
+
+  return result;
+}
+
+/**
+ * Fetch form permissions and metadata via &model request.
+ *
+ * The Biruni backend returns: ["(^_^)", { form, title, actions, ... }, pageData]
+ * where actions is in columnar format.
+ *
+ * @param formPath - Form path (e.g., 'ap/color_list', 'ap/remainder_auto')
+ */
+export async function apiModel(formPath: string): Promise<ModalResponse> {
+  const response = await apiPost<unknown[]>(`${formPath}&model`, {
+    p: {},
+    d: {},
+  });
+
+  // Validate response format: ["(^_^)", { ... }, model]
+  if (!Array.isArray(response) || response.length < 2 || response[0] !== '(^_^)') {
+    console.warn(`[API Model] Unexpected response format for ${formPath}`, response);
+    return {
+      form: formPath,
+      title: '',
+      mode: '',
+      actions: [],
+      isHead: false,
+      isFilial: true,
+      isFavorite: false,
+      model: null,
+      raw: {},
+    };
+  }
+
+  const meta = (response[1] || {}) as Record<string, unknown>;
+  const model = response.length > 2 ? response[2] : null;
+
+  // Parse columnar actions into structured objects
+  const actions = mapMatrix((meta.actions as unknown[][]) || []);
+
+  return {
+    form: String(meta.form || formPath),
+    title: String(meta.title || ''),
+    mode: String(meta.mode || ''),
+    actions,
+    isHead: meta.filial_head === 'Y',
+    isFilial: meta.filial_head !== 'Y',
+    isFavorite: meta.favorite === 'Y',
+    model,
+    raw: meta,
+  };
+}
+
 /**
  * Upload a file
  */
@@ -343,6 +468,7 @@ export const apiClient = {
   edit: apiEdit,
   save: apiSave,
   delete: apiDelete,
+  model: apiModel,
   uploadFile,
   getImageUrl,
   getDownloadUrl,

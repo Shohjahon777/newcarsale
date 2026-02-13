@@ -2,7 +2,7 @@
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
 
-type Locale = 'ru' | 'uz' | 'en'
+export type Locale = 'ru' | 'uz' | 'en'
 
 interface LanguageState {
     currentLocale: Locale
@@ -15,10 +15,21 @@ export const useLanguageStore = create<LanguageState>()(
             currentLocale: 'ru',
             setLocale: (locale: Locale) => {
                 set({ currentLocale: locale });
+                // Sync with HTML element
+                if (typeof document !== 'undefined') {
+                    document.documentElement.lang = locale;
+                    document.documentElement.dir = 'ltr';
+                }
             }
         }),
         {
             name: 'language-store',
+            onRehydrateStorage: () => (state) => {
+                // Re-sync on hydration
+                if (state && typeof document !== 'undefined') {
+                    document.documentElement.lang = state.currentLocale;
+                }
+            },
         }
     )
 )

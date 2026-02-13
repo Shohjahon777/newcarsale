@@ -29,18 +29,18 @@ export interface EmptyStateProps {
 const variantConfig = {
   'no-data': {
     icon: Inbox,
-    title: 'No data',
-    description: 'There is no data to display',
+    title: 'Нет данных',
+    description: 'Данные для отображения отсутствуют',
   },
   'no-results': {
     icon: Search,
-    title: 'No results',
-    description: 'No results found for your search',
+    title: 'Ничего не найдено',
+    description: 'По вашему запросу ничего не найдено',
   },
   'error': {
     icon: FileQuestion,
-    title: 'Error',
-    description: 'Something went wrong',
+    title: 'Ошибка',
+    description: 'Произошла ошибка при загрузке данных',
   },
 } as const;
 

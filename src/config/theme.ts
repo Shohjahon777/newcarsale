@@ -2,7 +2,7 @@
  * Theme Configuration
  * 
  * Centralized color system and theme definitions.
- * Based on the purple design system from the example project.
+ * Based on the blue glassmorphism design system.
  */
 
 // ============================================================================
@@ -10,24 +10,24 @@
 // ============================================================================
 
 export const colors = {
-  // Primary Purple Palette
-  purple: {
-    50: '#faf5ff',
-    100: '#f3e8ff',
-    200: '#e9d5ff',
-    300: '#d8b4fe',
-    400: '#c084fc',
-    500: '#a855f7',
-    600: '#9333ea',
-    700: '#7c3aed',
-    800: '#6b21a8',
-    900: '#581c87',
+  // Primary Blue Palette
+  blue: {
+    50: '#eff6ff',
+    100: '#dbeafe',
+    200: '#bfdbfe',
+    300: '#93c5fd',
+    400: '#60a5fa',
+    500: '#3b82f6',
+    600: '#2563eb',
+    700: '#1d4ed8',
+    800: '#1e40af',
+    900: '#1e3a8a',
   },
   
   // Semantic Colors
-  primary: '#8b5cf6',
-  primaryLight: '#a78bfa',
-  primaryDark: '#7c3aed',
+  primary: '#3b82f6',
+  primaryLight: '#60a5fa',
+  primaryDark: '#2563eb',
   
   // Status Colors
   success: '#10b981',
@@ -47,7 +47,7 @@ export const colors = {
     700: '#374151',
     800: '#1f2937',
     900: '#111827',
-    950: '#0a0a0a',
+    950: '#030712',
   },
 } as const;
 
@@ -66,20 +66,20 @@ export interface SectionTheme {
 
 export const sectionThemes: Record<string, SectionTheme> = {
   primary: {
-    primary: '#8b5cf6',
-    secondary: '#a78bfa',
-    background: 'from-purple-500/10 to-purple-600/5',
-    border: '#8b5cf640',
-    darkBg: 'from-purple-900/20 to-purple-950/10',
-    darkBorder: '#8b5cf630',
+    primary: '#3b82f6',
+    secondary: '#60a5fa',
+    background: 'from-blue-500/10 to-blue-600/5',
+    border: '#3b82f640',
+    darkBg: 'from-blue-900/20 to-blue-950/10',
+    darkBorder: '#3b82f630',
   },
   orders: {
-    primary: '#8b5cf6',
-    secondary: '#a78bfa',
-    background: 'from-purple-500/10 to-purple-600/5',
-    border: '#8b5cf640',
-    darkBg: 'from-purple-900/20 to-purple-950/10',
-    darkBorder: '#8b5cf630',
+    primary: '#3b82f6',
+    secondary: '#60a5fa',
+    background: 'from-blue-500/10 to-blue-600/5',
+    border: '#3b82f640',
+    darkBg: 'from-blue-900/20 to-blue-950/10',
+    darkBorder: '#3b82f630',
   },
   vehicles: {
     primary: '#3b82f6',
@@ -106,16 +106,16 @@ export const sectionThemes: Record<string, SectionTheme> = {
     darkBorder: '#f59e0b30',
   },
   production: {
-    primary: '#8b5cf6',
-    secondary: '#a78bfa',
-    background: 'from-purple-500/10 to-purple-600/5',
-    border: '#8b5cf640',
-    darkBg: 'from-purple-900/20 to-purple-950/10',
-    darkBorder: '#8b5cf630',
+    primary: '#6366f1',
+    secondary: '#818cf8',
+    background: 'from-indigo-500/10 to-indigo-600/5',
+    border: '#6366f140',
+    darkBg: 'from-indigo-900/20 to-indigo-950/10',
+    darkBorder: '#6366f130',
   },
   marketing: {
-    primary: '#a78bfa',
-    secondary: '#c084fc',
+    primary: '#8b5cf6',
+    secondary: '#a78bfa',
     background: 'from-violet-500/10 to-violet-600/5',
     border: '#a78bfa40',
     darkBg: 'from-violet-900/20 to-violet-950/10',
@@ -137,16 +137,16 @@ export const sectionThemes: Record<string, SectionTheme> = {
 
 export const categoryStyles = {
   main: {
-    color: '#8b5cf6',
-    gradient: 'linear-gradient(135deg, #8b5cf6 0%, #7c3aed 100%)',
-    shadow: 'rgba(139, 92, 246, 0.3)',
-    darkColor: '#a78bfa',
-    lightBg: 'rgba(139, 92, 246, 0.08)',
-    dotColor: '#8b5cf6',
+    color: '#3b82f6',
+    gradient: 'linear-gradient(135deg, #3b82f6 0%, #2563eb 100%)',
+    shadow: 'rgba(59, 130, 246, 0.3)',
+    darkColor: '#60a5fa',
+    lightBg: 'rgba(59, 130, 246, 0.08)',
+    dotColor: '#3b82f6',
   },
   settings: {
     color: '#6366f1',
-    gradient: 'linear-gradient(135deg, #6366f1 0%, #5b21b6 100%)',
+    gradient: 'linear-gradient(135deg, #6366f1 0%, #4f46e5 100%)',
     shadow: 'rgba(99, 102, 241, 0.3)',
     darkColor: '#818cf8',
     lightBg: 'rgba(99, 102, 241, 0.08)',
@@ -161,12 +161,12 @@ export const categoryStyles = {
     dotColor: '#10b981',
   },
   other: {
-    color: '#8b5cf6',
-    gradient: 'linear-gradient(135deg, #8b5cf6 0%, #6366f1 100%)',
-    shadow: 'rgba(139, 92, 246, 0.3)',
-    darkColor: '#a78bfa',
-    lightBg: 'rgba(139, 92, 246, 0.08)',
-    dotColor: '#8b5cf6',
+    color: '#3b82f6',
+    gradient: 'linear-gradient(135deg, #3b82f6 0%, #6366f1 100%)',
+    shadow: 'rgba(59, 130, 246, 0.3)',
+    darkColor: '#60a5fa',
+    lightBg: 'rgba(59, 130, 246, 0.08)',
+    dotColor: '#3b82f6',
   },
 } as const;
 

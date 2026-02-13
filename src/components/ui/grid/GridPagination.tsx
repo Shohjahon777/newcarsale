@@ -17,20 +17,20 @@ import { cn } from '@/lib/utils';
 
 const paginationStyles = {
   container: {
-    dark: 'bg-gray-900/50 border-gray-800/50',
-    light: 'bg-gray-50/80 border-gray-200',
+    dark: 'bg-white/[0.02] border-white/[0.04]',
+    light: 'bg-white/40 border-gray-200/40',
   },
   button: {
-    dark: 'text-gray-400 hover:text-white hover:bg-gray-800 disabled:opacity-30 disabled:hover:bg-transparent',
-    light: 'text-gray-500 hover:text-gray-900 hover:bg-gray-100 disabled:opacity-30 disabled:hover:bg-transparent',
+    dark: 'text-gray-500 hover:text-gray-200 hover:bg-white/[0.06] disabled:opacity-30 disabled:hover:bg-transparent rounded-lg',
+    light: 'text-gray-400 hover:text-gray-700 hover:bg-gray-100/80 disabled:opacity-30 disabled:hover:bg-transparent rounded-lg',
   },
   input: {
-    dark: 'bg-gray-800 border-gray-700 text-gray-200 focus:border-purple-500',
-    light: 'bg-white border-gray-200 text-gray-900 focus:border-purple-500',
+    dark: 'bg-white/[0.04] border-white/[0.08] text-gray-200 focus:border-blue-500/50 rounded-lg',
+    light: 'bg-white/80 border-gray-200/80 text-gray-900 focus:border-blue-400 rounded-lg',
   },
   select: {
-    dark: 'bg-gray-800 border-gray-700 text-gray-200',
-    light: 'bg-white border-gray-200 text-gray-900',
+    dark: 'bg-white/[0.04] border-white/[0.08] text-gray-200 rounded-lg',
+    light: 'bg-white/80 border-gray-200/80 text-gray-900 rounded-lg',
   },
 };
 
@@ -46,7 +46,7 @@ const PAGE_SIZES = [10, 20, 50, 100];
 
 export const GridPagination = memo(function GridPagination() {
   const ctx = useGridContext();
-  const { isDark, count, page, limit, totalPages, setPage, setLimit, isFetching } = ctx;
+  const { isDark, count, page, limit, totalPages, setPage, setLimit, isFetching, selection } = ctx;
 
   // Local state for page input
   const [pageInput, setPageInput] = useState(String(page));
@@ -107,6 +107,14 @@ export const GridPagination = memo(function GridPagination() {
             'Нет записей'
           ) : (
             <>
+              {selection.has && (
+                <span className={cn(
+                  'inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-semibold mr-2',
+                  isDark ? 'bg-blue-500/15 text-blue-400' : 'bg-blue-50 text-blue-600'
+                )}>
+                  Выбрано: {selection.size}
+                </span>
+              )}
               Показано{' '}
               <span className={isDark ? 'text-gray-200' : 'text-gray-900'}>
                 {startRecord}–{endRecord}
@@ -240,8 +248,8 @@ export const GridPagination = memo(function GridPagination() {
             animate={{ opacity: 1 }}
             className="flex items-center gap-2"
           >
-            <div className="w-3 h-3 border-2 border-purple-500 border-t-transparent rounded-full animate-spin" />
-            <span className="text-[10px] text-purple-400">Загрузка...</span>
+            <div className="w-3 h-3 border-2 border-blue-500 border-t-transparent rounded-full animate-spin" />
+            <span className="text-[10px] text-blue-400">Загрузка...</span>
           </motion.div>
         )}
       </div>

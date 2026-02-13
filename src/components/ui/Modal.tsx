@@ -164,7 +164,7 @@ export const Modal: React.FC<ModalProps> = ({
               onClick={(e) => e.stopPropagation()}
               className={cn(
                 'relative w-full mx-4',
-                'bg-background border border-border rounded-lg shadow-xl',
+                'bg-background/95 backdrop-blur-2xl border border-border/60 rounded-2xl shadow-2xl',
                 'overflow-hidden',
                 sizeClasses[size],
                 className
@@ -176,9 +176,9 @@ export const Modal: React.FC<ModalProps> = ({
                   onClick={onClose}
                   className={cn(
                     'absolute top-3 right-3 z-10',
-                    'p-1.5 rounded-md',
+                    'p-1.5 rounded-lg',
                     'text-muted-foreground hover:text-foreground',
-                    'hover:bg-accent transition-colors'
+                    'hover:bg-accent/60 transition-colors'
                   )}
                 >
                   <X className="h-4 w-4" />
@@ -213,11 +213,11 @@ export const ModalHeader: React.FC<ModalHeaderProps> = ({
   className 
 }) => (
   <div className={cn(
-    'px-6 py-4 border-b border-border',
+    'px-6 py-4 border-b border-border/40',
     className
   )}>
     {typeof children === 'string' ? (
-      <h2 className="text-lg font-semibold">{children}</h2>
+      <h2 className="text-lg font-semibold tracking-tight">{children}</h2>
     ) : (
       children
     )}
@@ -252,7 +252,7 @@ export const ModalFooter: React.FC<ModalFooterProps> = ({
   className 
 }) => (
   <div className={cn(
-    'px-6 py-4 border-t border-border',
+    'px-6 py-4 border-t border-border/40',
     'flex items-center justify-end gap-2',
     className
   )}>
@@ -267,7 +267,7 @@ export const ModalFooter: React.FC<ModalFooterProps> = ({
 export interface ConfirmModalProps {
   isOpen: boolean;
   onClose: () => void;
-  onConfirm: () => void;
+  onConfirm: () => void | Promise<void>;
   title?: string;
   message: string;
   confirmText?: string;
@@ -287,9 +287,17 @@ export const ConfirmModal: React.FC<ConfirmModalProps> = ({
   variant = 'default',
   isLoading = false,
 }) => {
-  const handleConfirm = () => {
-    onConfirm();
-    onClose();
+  const [isConfirming, setIsConfirming] = React.useState(false);
+  const isBusy = isLoading || isConfirming;
+
+  const handleConfirm = async () => {
+    setIsConfirming(true);
+    try {
+      await Promise.resolve(onConfirm());
+      onClose();
+    } finally {
+      setIsConfirming(false);
+    }
   };
 
   return (
@@ -302,10 +310,10 @@ export const ConfirmModal: React.FC<ConfirmModalProps> = ({
         <button
           type="button"
           onClick={onClose}
-          disabled={isLoading}
+          disabled={isBusy}
           className={cn(
-            'px-4 py-2 text-sm font-medium rounded-md',
-            'border border-border bg-background',
+            'px-4 py-2 text-sm font-medium rounded-xl',
+            'border border-border/60 bg-background/80',
             'hover:bg-accent transition-colors',
             'disabled:opacity-50'
           )}
@@ -315,17 +323,17 @@ export const ConfirmModal: React.FC<ConfirmModalProps> = ({
         <button
           type="button"
           onClick={handleConfirm}
-          disabled={isLoading}
+          disabled={isBusy}
           className={cn(
-            'px-4 py-2 text-sm font-medium rounded-md',
+            'px-4 py-2 text-sm font-medium rounded-xl',
             'transition-colors',
             'disabled:opacity-50',
             variant === 'danger' 
               ? 'bg-red-600 text-white hover:bg-red-700'
-              : 'bg-primary text-primary-foreground hover:bg-primary/90'
+              : 'bg-blue-600 text-white hover:bg-blue-700'
           )}
         >
-          {isLoading ? 'Loading...' : confirmText}
+          {isBusy ? 'Загрузка...' : confirmText}
         </button>
       </ModalFooter>
     </Modal>

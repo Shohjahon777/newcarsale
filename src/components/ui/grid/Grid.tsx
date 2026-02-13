@@ -68,7 +68,7 @@ export function Grid<T = any>({ config }: { config: GridConfig<T> }) {
       {/* Toolbar */}
       <div className={cn(
         "flex items-center justify-between p-4 rounded-xl border transition-all",
-        isDark ? "bg-[#1e1e2d] border-gray-800 shadow-lg shadow-purple-500/5" : "bg-white border-gray-200 shadow-sm"
+        isDark ? "bg-white/[0.03] backdrop-blur-xl border-white/[0.06] shadow-lg" : "bg-white/70 backdrop-blur-xl border-gray-200/60 shadow-sm"
       )}>
         <div className="flex items-center gap-4 flex-1">
           {/* Search */}
@@ -81,8 +81,8 @@ export function Grid<T = any>({ config }: { config: GridConfig<T> }) {
               onChange={(e) => query.setSearch(e.target.value)}
               className={cn(
                 "w-full pl-10 pr-10 py-2 rounded-lg text-xs transition-all outline-none border",
-                isDark ? "bg-gray-900/50 border-gray-700 text-gray-200 focus:border-purple-500/50" : 
-                         "bg-gray-50 border-gray-200 text-gray-900 focus:border-purple-500"
+                isDark ? "bg-white/[0.04] border-white/[0.08] text-gray-200 focus:border-blue-500/50" : 
+                         "bg-white/80 border-gray-200/80 text-gray-900 focus:border-blue-400"
               )}
             />
             {query.search && (
@@ -132,14 +132,14 @@ export function Grid<T = any>({ config }: { config: GridConfig<T> }) {
                     type="checkbox" 
                     checked={selectedRows.size === query.data.length && query.data.length > 0}
                     onChange={toggleAll}
-                    className="rounded border-gray-700 text-purple-600 focus:ring-purple-500/20"
+                    className="rounded border-gray-700 text-blue-600 focus:ring-blue-500/20"
                   />
                 </th>
                 {config.columns.map((col) => (
                   <th 
                     key={col.name}
                     className={cn(
-                      "p-4 text-[11px] font-bold uppercase tracking-wider text-gray-500 cursor-pointer hover:text-purple-500 transition-colors",
+                      "p-4 text-[11px] font-bold uppercase tracking-wider text-gray-500 cursor-pointer hover:text-blue-500 transition-colors",
                       col.size && `w-${col.size}`
                     )}
                     onClick={() => query.toggleSort(col.name)}
@@ -179,7 +179,7 @@ export function Grid<T = any>({ config }: { config: GridConfig<T> }) {
                       onDoubleClick={() => config.onDblClick?.(row)}
                       className={cn(
                         "group transition-colors",
-                        selectedRows.has(id) ? (isDark ? "bg-purple-500/5" : "bg-purple-50") : 
+                        selectedRows.has(id) ? (isDark ? "bg-blue-500/5" : "bg-blue-50") : 
                                               (isDark ? "hover:bg-gray-800/30" : "hover:bg-gray-50")
                       )}
                     >
@@ -188,7 +188,7 @@ export function Grid<T = any>({ config }: { config: GridConfig<T> }) {
                           type="checkbox" 
                           checked={selectedRows.has(id)}
                           onChange={() => toggleRow(id)}
-                          className="rounded border-gray-700 text-purple-600 focus:ring-purple-500/20"
+                          className="rounded border-gray-700 text-blue-600 focus:ring-blue-500/20"
                         />
                       </td>
                       {config.columns.map((col) => (
@@ -226,7 +226,7 @@ export function Grid<T = any>({ config }: { config: GridConfig<T> }) {
               <select 
                 value={query.limit}
                 onChange={(e) => query.setLimit(parseInt(e.target.value))}
-                className="bg-transparent border-none text-xs font-bold text-purple-500 outline-none cursor-pointer"
+                className="bg-transparent border-none text-xs font-bold text-blue-500 outline-none cursor-pointer"
               >
                 {[10, 20, 50, 100].map(n => <option key={n} value={n}>{n}</option>)}
               </select>
@@ -243,7 +243,7 @@ export function Grid<T = any>({ config }: { config: GridConfig<T> }) {
             </Button>
             
             <div className="flex items-center gap-1 px-2">
-              <span className="text-xs font-bold text-purple-500">{query.page}</span>
+              <span className="text-xs font-bold text-blue-500">{query.page}</span>
               <span className="text-xs text-gray-600">/</span>
               <span className="text-xs text-gray-600">{query.totalPages}</span>
             </div>

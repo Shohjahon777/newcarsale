@@ -1,0 +1,26 @@
+{
+  "adding": "Diler qo'shish",
+  "editing": "Dilerni tahrirlash",
+  "delete $1 row(s)?": "<b>$1</b> ta dilerni o'chirishni tasdiqlaysizmi?",
+  "delete row $1?": "<b>$1</b> dilerni o'chirish?",
+  
+  "code": "Kod",
+  "name": "Nomi",
+  "name_uz": "Nomi (UZ)",
+  "region": "Viloyat",
+  "address": "Manzil",
+  "phone number": "Telefon raqami",
+  "fax": "Faks",
+  "note": "Izoh",
+  "state": "Holat",
+  
+  "table.code": "Kod",
+  "table.name": "Nomi",
+  "table.region_name": "Viloyat",
+  "table.address": "Manzil",
+  "table.phone_number": "Telefon raqami",
+  "table.rating": "Reyting",
+  "table.state_name": "Holat",
+  "table.fax": "Faks",
+  "table.note": "Izoh"
+}

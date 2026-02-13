@@ -37,6 +37,7 @@ export { FilterPanel } from './grid/FilterPanel';
 export { ColumnManager } from './grid/ColumnManager';
 export { RowActions } from './grid/RowActions';
 export { GridProvider, useGridContext } from './grid/GridContext';
+export { ExpandableRow, useExpandableRows } from './grid/ExpandableRow';
 
 // Grid types (re-exported from types/grid.ts)
 export type {
@@ -83,5 +84,31 @@ export {
   type TabsProps,
 } from './Tabs';
 
+// Date Pickers
+export { DatePicker } from './date-picker';
+export type { DatePickerProps } from './date-picker';
+export { DateRangePicker } from './date-range-picker';
+export type { DateRangePickerProps, DateRange } from './date-range-picker';
+
+// Dynamic Form Modal
+export { DynamicFormModal } from './DynamicFormModal';
+export type { DynamicFormModalProps } from './DynamicFormModal';
+
+// Toast Notifications
+export { toast, ToastContainer } from './toast';
+export type { ToastVariant } from './toast';
+
 // Form components
 export * from './form';
+
+// Permission-based button components
+export {
+  PermissionButton,
+  AddButton,
+  EditButton,
+  DeleteButton,
+  ViewButton,
+  RowActions as PermissionRowActions,
+  type PermissionButtonProps,
+  type RowActionsProps,
+} from './PermissionButton';

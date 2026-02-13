@@ -3,6 +3,8 @@
 import { useState, type ReactNode } from "react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { AuthProvider } from "@/contexts/AuthContext";
+import { CustomizationSync } from "@/components/layout/CustomizationSync";
+import { I18nProvider } from "@/lib/i18n/provider";
 
 interface ProvidersProps {
   children: ReactNode;
@@ -20,8 +22,11 @@ export function Providers({ children }: ProvidersProps) {
             gcTime: 30 * 60 * 1000,
             // Retry failed requests once
             retry: 1,
-            // Don't refetch on window focus in production
-            refetchOnWindowFocus: process.env.NODE_ENV === "development",
+            // Disable automatic refetching
+            refetchOnWindowFocus: false,
+            refetchOnMount: false,
+            refetchOnReconnect: false,
+            refetchInterval: false,
           },
           mutations: {
             // Retry failed mutations once
@@ -34,7 +39,10 @@ export function Providers({ children }: ProvidersProps) {
   return (
     <QueryClientProvider client={queryClient}>
       <AuthProvider>
-        {children}
+        <I18nProvider>
+          <CustomizationSync />
+          {children}
+        </I18nProvider>
       </AuthProvider>
     </QueryClientProvider>
   );

@@ -2,29 +2,111 @@
 
 import React, { useEffect, useMemo, useCallback, useState } from 'react';
 import { useParams, usePathname, useRouter } from 'next/navigation';
-import { motion, AnimatePresence } from 'framer-motion';
+import { motion } from 'framer-motion';
 import { useAuth } from '@/contexts/AuthContext';
 import { useTabsStore } from '@/stores/tabs';
 import { useThemeStore } from '@/stores/theme';
 import { EnterpriseGrid } from '@/components/ui/grid';
-import { EmptyState, LoadingSpinner } from '@/components/ui';
-import { getFormConfig, hasFormConfig, FORM_REGISTRY } from '@/config/formRegistry';
+import { Button, EmptyState, LoadingSpinner, ConfirmModal } from '@/components/ui';
+import { DynamicFormModal } from '@/components/ui/DynamicFormModal';
+import { toast } from '@/components/ui/toast';
+import { getFormConfig, FORM_REGISTRY } from '@/config/formRegistry';
+import { apiPost, type ModalAction } from '@/lib/api/client';
 import { useCrud } from '@/hooks/useCrud';
+import { useFormPermissions } from '@/hooks/useFormPermissions';
 import { cn } from '@/lib/utils';
 import type { GridSchema, MenuItem } from '@/types';
 
 // ============================================================================
-// Types
+// CRM Route Mapping
 // ============================================================================
 
-interface FormPageProps {
-  params: {
-    form?: string[];
-  };
+const CUSTOM_PAGE_ROUTES: Record<string, string> = {
+  'ap/leads':             '/crm/leads',
+  'ap/lead':              '/crm/leads',
+  'ap/lead_source_list':  '/crm/settings/sources',
+  'ap/lead_status_list':  '/crm/settings/statuses',
+  'ap/kpicrm_list':       '/crm/dashboard',
+  'ap/web_leads':         '/crm/leads',
+};
+
+// ============================================================================
+// Custom Action Button Component
+// ============================================================================
+
+/**
+ * Renders a single custom action button from &model response.
+ * Handles different action types:
+ *   - type 'S' or '' with no URI: POST to basePath with action key
+ *   - type 'S' with URI: navigate to URI (submit form)
+ *   - type 'D': open dialog/page at URI
+ *   - type 'R': navigate/replace to URI
+ */
+function CustomActionButton({
+  action,
+  basePath,
+  onSuccess,
+  isDark,
+}: {
+  action: ModalAction;
+  basePath: string;
+  onSuccess: () => void;
+  isDark: boolean;
+}) {
+  const router = useRouter();
+  const [loading, setLoading] = useState(false);
+
+  const handleClick = useCallback(async () => {
+    const { key, uri, type } = action;
+
+    // If URI points to a page, navigate there
+    if (uri && (type === 'D' || type === 'R' || type === 'C')) {
+      router.push(uri);
+      return;
+    }
+
+    // If URI is a server endpoint (type 'S'), navigate
+    if (uri && type === 'S') {
+      router.push(uri);
+      return;
+    }
+
+    // Default: POST to basePath with the action key
+    setLoading(true);
+    try {
+      await apiPost(`${basePath}$${key}`, { p: {}, d: {} });
+      toast.success(`${action.title}: выполнено`);
+      onSuccess();
+    } catch (err) {
+      toast.error(`${action.title}: ${err instanceof Error ? err.message : 'ошибка'}`);
+    } finally {
+      setLoading(false);
+    }
+  }, [action, basePath, router, onSuccess]);
+
+  return (
+    <Button
+      variant="outline"
+      size="sm"
+      className={cn(
+        'gap-1.5 h-8 rounded-xl text-xs',
+        isDark
+          ? 'border-white/10 hover:bg-white/[0.06] text-gray-300'
+          : 'border-gray-200 hover:bg-gray-50 text-gray-700'
+      )}
+      onClick={handleClick}
+      disabled={loading}
+    >
+      {loading ? (
+        <span className="h-3 w-3 border-2 border-current border-t-transparent rounded-full animate-spin" />
+      ) : null}
+      {action.title}
+    </Button>
+  );
 }
 
 // ============================================================================
-// Component
+// Main Component
 // ============================================================================
 
 export default function DynamicFormPage() {
@@ -35,17 +117,28 @@ export default function DynamicFormPage() {
   const { addTab } = useTabsStore();
   const { mode } = useThemeStore();
   const isDark = mode === 'dark';
-  
+
+  // Confirm dialog state
+  const [confirmOpen, setConfirmOpen] = useState(false);
+  const [deleteTarget, setDeleteTarget] = useState<Record<string, unknown> | null>(null);
+
   // Extract form path from URL params
   const formPath = useMemo(() => {
     if (!params?.form) return '';
     return Array.isArray(params.form) ? params.form.join('/') : params.form;
   }, [params?.form]);
 
+  // Redirect to custom page if one exists for this form path
+  useEffect(() => {
+    if (formPath && CUSTOM_PAGE_ROUTES[formPath]) {
+      router.replace(CUSTOM_PAGE_ROUTES[formPath]);
+    }
+  }, [formPath, router]);
+
   // Find menu item for this form to get the title
   const menuItem = useMemo((): MenuItem | null => {
     if (!pathname || !menus) return null;
-    
+
     const findInTree = (items: MenuItem[]): MenuItem | null => {
       for (const item of items) {
         if (item.url === pathname) return item;
@@ -56,7 +149,7 @@ export default function DynamicFormPage() {
       }
       return null;
     };
-    
+
     return findInTree(menus);
   }, [menus, pathname]);
 
@@ -77,53 +170,104 @@ export default function DynamicFormPage() {
     }
   }, [menuItem, pathname, addTab]);
 
+  // Fetch form permissions from &model endpoint
+  const permissions = useFormPermissions(formPath);
+
+  // Derive base path and ID field from config
+  const basePath = useMemo(() => {
+    if (!config) return '';
+    return config.queryPath.replace(/\$list$/, '').replace(/&table$/, '');
+  }, [config]);
+
+  const idField = useMemo(() => {
+    if (!config) return 'id';
+    const required = config.requiredFields;
+    if (required && required.length > 0) {
+      const firstId = required.find(f => f.endsWith('_id')) || required[0];
+      return firstId;
+    }
+    return 'id';
+  }, [config]);
+
   // Set up CRUD operations
   const crud = useCrud({
-    basePath: config?.queryPath?.replace('$list', '') || '',
+    basePath,
     queryKey: config ? [config.queryPath] : [],
-    idField: config?.getRowId ? 'id' : 'id',
+    idField,
     onAddSuccess: () => {
-      // Could show a toast notification here
+      toast.success('Запись успешно добавлена');
     },
     onEditSuccess: () => {
-      // Could show a toast notification here
+      toast.success('Запись успешно обновлена');
     },
     onDeleteSuccess: () => {
-      // Could show a toast notification here
+      toast.success('Запись удалена');
+    },
+    onError: (error) => {
+      toast.error(error.message || 'Произошла ошибка');
     },
   });
 
-  // Build schema with CRUD actions
+  // Refresh callback for custom actions
+  const handleRefresh = useCallback(() => {
+    crud.reset();
+  }, [crud]);
+
+  // Build custom action buttons from &model response
+  const customActionButtons = useMemo(() => {
+    if (!permissions.customActions || permissions.customActions.length === 0) return null;
+
+    return (
+      <div className="flex items-center gap-1.5">
+        {permissions.customActions.map((action) => (
+          <CustomActionButton
+            key={action.key}
+            action={action}
+            basePath={basePath}
+            onSuccess={handleRefresh}
+            isDark={isDark}
+          />
+        ))}
+      </div>
+    );
+  }, [permissions.customActions, basePath, handleRefresh, isDark]);
+
+  // Build schema with CRUD actions filtered by server permissions
   const schemaWithActions = useMemo(() => {
     if (!config) return null;
 
-    // Clone the config and add action handlers
+    // Only show actions that the server permits via &model response.
+    const showAdd = config.actions?.add && (permissions.isLoading || permissions.canAdd);
+    const showEdit = config.actions?.edit && (permissions.isLoading || permissions.canEdit);
+    const showDelete = config.actions?.delete && (permissions.isLoading || permissions.canDelete);
+
     const schema: GridSchema<unknown> = {
       ...config,
+      toolbar: {
+        ...config.toolbar,
+        // Inject custom action buttons from &model into toolbar left slot
+        left: customActionButtons,
+      },
       actions: {
         ...config.actions,
-        add: config.actions?.add ? {
-          ...config.actions.add,
+        add: showAdd ? {
+          ...config.actions!.add,
           onClick: async () => {
             crud.openAdd();
-            // In a real app, you would open a modal here
-            console.log('Add action triggered');
           },
         } : undefined,
-        edit: config.actions?.edit ? {
-          ...config.actions.edit,
+        edit: showEdit ? {
+          ...config.actions!.edit,
           onClick: async (row: unknown) => {
             crud.openEdit(row as Record<string, unknown>);
-            // In a real app, you would open a modal here
-            console.log('Edit action triggered', row);
           },
         } : undefined,
-        delete: config.actions?.delete ? {
-          ...config.actions.delete,
+        delete: showDelete ? {
+          ...config.actions!.delete,
           onClick: async (row: unknown) => {
             const r = row as Record<string, unknown>;
-            const idField = Object.keys(r).find(k => k.endsWith('_id')) || 'id';
-            await crud.delete({ [idField]: r[idField] });
+            setDeleteTarget(r);
+            setConfirmOpen(true);
           },
         } : undefined,
         row: config.actions?.row?.map((action) => ({
@@ -136,15 +280,29 @@ export default function DynamicFormPage() {
     };
 
     return schema;
-  }, [config, crud]);
+  }, [config, crud, customActionButtons, permissions.isLoading, permissions.canAdd, permissions.canEdit, permissions.canDelete]);
 
-  // Handle row double-click
-  const handleRowDoubleClick = useCallback((row: unknown) => {
-    if (config?.actions?.edit) {
-      crud.openEdit(row as Record<string, unknown>);
-      console.log('Edit on double-click:', row);
+  // Handle delete confirmation
+  const handleConfirmDelete = useCallback(async () => {
+    if (!deleteTarget) return;
+    const idValue = deleteTarget[idField];
+    if (idValue !== undefined) {
+      await crud.delete({ [idField]: idValue });
     }
-  }, [config?.actions?.edit, crud]);
+    setDeleteTarget(null);
+  }, [deleteTarget, idField, crud]);
+
+  // Handle row double-click (only if user has edit permission)
+  const handleRowDoubleClick = useCallback((row: unknown) => {
+    if (config?.actions?.edit && permissions.canEdit) {
+      crud.openEdit(row as Record<string, unknown>);
+    }
+  }, [config?.actions?.edit, permissions.canEdit, crud]);
+
+  // Handle modal success (close modal and refresh grid)
+  const handleFormSuccess = useCallback(() => {
+    crud.close();
+  }, [crud]);
 
   // Loading state while checking for config
   if (!formPath) {
@@ -158,30 +316,29 @@ export default function DynamicFormPage() {
   // No config found - form not yet implemented
   if (!config || !schemaWithActions) {
     return (
-      <motion.div 
+      <motion.div
         initial={{ opacity: 0, y: 10 }}
         animate={{ opacity: 1, y: 0 }}
         className="p-8"
       >
-        <EmptyState 
+        <EmptyState
           variant="no-results"
           title="Форма в разработке"
           description={`Путь: ${formPath}. Эта страница пока не перенесена в новую систему.`}
         />
-        
-        {/* Debug info in development */}
+
         {process.env.NODE_ENV === 'development' && (
           <div className={cn(
             "mt-8 p-4 rounded-lg border text-xs font-mono",
             isDark ? "bg-gray-900 border-gray-800 text-gray-400" : "bg-gray-50 border-gray-200 text-gray-600"
           )}>
-            <p className="mb-2 font-semibold">Доступные формы:</p>
-            <ul className="space-y-1">
-              {Object.keys(FORM_REGISTRY).map((path) => (
+            <p className="mb-2 font-semibold">Доступные формы ({Object.keys(FORM_REGISTRY).length}):</p>
+            <ul className="space-y-1 max-h-64 overflow-y-auto">
+              {Object.keys(FORM_REGISTRY).sort().map((path) => (
                 <li key={path}>
                   <button
                     onClick={() => router.push(`/${path}`)}
-                    className="text-purple-400 hover:underline"
+                    className="text-blue-400 hover:underline"
                   >
                     /{path}
                   </button>
@@ -194,103 +351,66 @@ export default function DynamicFormPage() {
     );
   }
 
-  const title = menuItem?.name || schemaWithActions.name || formPath;
+  const title = menuItem?.name || permissions.title || schemaWithActions.name || formPath;
 
   return (
-    <motion.div 
+    <motion.div
       initial={{ opacity: 0, y: 10 }}
       animate={{ opacity: 1, y: 0 }}
       className="flex flex-col h-full gap-4"
     >
       {/* Header */}
-      <header className="flex-shrink-0">
-        <h1 className={cn(
-          "text-xl font-bold",
-          isDark ? "text-white" : "text-gray-900"
-        )}>
-          {title}
-        </h1>
-        <p className={cn(
-          "text-xs mt-0.5",
-          isDark ? "text-gray-500" : "text-gray-400"
-        )}>
-          {biruniLangs?.['form_management'] || 'Управление данными'}
-        </p>
+      <header className="flex-shrink-0 flex items-center justify-between">
+        <div>
+          <h1 className={cn(
+            "text-xl font-bold",
+            isDark ? "text-white" : "text-gray-900"
+          )}>
+            {title}
+          </h1>
+          <p className={cn(
+            "text-xs mt-0.5 font-mono",
+            isDark ? "text-gray-600" : "text-gray-400"
+          )}>
+            {formPath}
+          </p>
+        </div>
+        {permissions.isLoading && (
+          <div className="flex items-center gap-2">
+            <div className="w-3 h-3 border-2 border-blue-500 border-t-transparent rounded-full animate-spin" />
+          </div>
+        )}
       </header>
 
       {/* Grid */}
       <div className="flex-grow min-h-0">
-        <EnterpriseGrid 
+        <EnterpriseGrid
           schema={schemaWithActions}
           onRowDoubleClick={handleRowDoubleClick}
         />
       </div>
 
-      {/* CRUD Modal placeholder - in a real app, this would be a modal component */}
-      <AnimatePresence>
-        {crud.state.isOpen && (
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm"
-            onClick={() => crud.close()}
-          >
-            <motion.div
-              initial={{ opacity: 0, scale: 0.95, y: 20 }}
-              animate={{ opacity: 1, scale: 1, y: 0 }}
-              exit={{ opacity: 0, scale: 0.95, y: 20 }}
-              className={cn(
-                "w-full max-w-lg p-6 rounded-2xl border shadow-2xl",
-                isDark ? "bg-[#1e1e2d] border-gray-800" : "bg-white border-gray-200"
-              )}
-              onClick={(e) => e.stopPropagation()}
-            >
-              <h2 className={cn(
-                "text-lg font-semibold mb-4",
-                isDark ? "text-white" : "text-gray-900"
-              )}>
-                {crud.state.editingItem ? 'Редактирование' : 'Добавление'}
-              </h2>
-              
-              <p className={cn(
-                "text-sm mb-4",
-                isDark ? "text-gray-400" : "text-gray-600"
-              )}>
-                Модальное окно формы будет реализовано в следующей итерации.
-              </p>
+      {/* Dynamic Form Modal */}
+      <DynamicFormModal
+        isOpen={crud.state.isOpen}
+        onClose={crud.close}
+        schema={config}
+        editingItem={crud.state.editingItem as Record<string, unknown> | null}
+        onSuccess={handleFormSuccess}
+      />
 
-              {crud.state.editingItem && (
-                <pre className={cn(
-                  "p-3 rounded-lg text-[10px] font-mono overflow-auto max-h-48 mb-4",
-                  isDark ? "bg-gray-900 text-gray-400" : "bg-gray-50 text-gray-600"
-                )}>
-                  {JSON.stringify(crud.state.editingItem, null, 2)}
-                </pre>
-              )}
-
-              <div className="flex justify-end gap-2">
-                <button
-                  onClick={() => crud.close()}
-                  className={cn(
-                    "px-4 py-2 text-sm font-medium rounded-lg transition-colors",
-                    isDark 
-                      ? "bg-gray-800 text-gray-300 hover:bg-gray-700" 
-                      : "bg-gray-100 text-gray-700 hover:bg-gray-200"
-                  )}
-                >
-                  Закрыть
-                </button>
-                <button
-                  className="px-4 py-2 text-sm font-medium rounded-lg bg-purple-600 text-white hover:bg-purple-700 transition-colors"
-                >
-                  Сохранить
-                </button>
-              </div>
-            </motion.div>
-          </motion.div>
-        )}
-      </AnimatePresence>
+      {/* Delete Confirmation Dialog */}
+      <ConfirmModal
+        isOpen={confirmOpen}
+        onClose={() => { setConfirmOpen(false); setDeleteTarget(null); }}
+        onConfirm={handleConfirmDelete}
+        title="Удаление записи"
+        message="Вы уверены, что хотите удалить эту запись? Это действие нельзя отменить."
+        confirmText="Удалить"
+        cancelText="Отмена"
+        variant="danger"
+        isLoading={crud.isDeleting}
+      />
     </motion.div>
   );
 }

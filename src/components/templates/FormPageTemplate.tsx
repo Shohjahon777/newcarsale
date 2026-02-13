@@ -215,7 +215,7 @@ export function FormPageTemplate<T extends z.ZodType>({
         className={cn('flex flex-col h-full', className)}
       >
         {/* Header */}
-        <div className="flex items-center justify-between px-6 py-4 border-b border-border">
+        <div className="flex items-center justify-between px-6 py-4 border-b border-border/40">
           <div className="flex items-center gap-4">
             {showBackButton && (
               <Button
@@ -229,7 +229,7 @@ export function FormPageTemplate<T extends z.ZodType>({
               </Button>
             )}
             
-            <h1 className="text-xl font-semibold">{pageTitle}</h1>
+            <h1 className="text-xl font-semibold tracking-tight">{pageTitle}</h1>
           </div>
           
           <div className="flex items-center gap-2">
@@ -290,7 +290,7 @@ export function FormPageTemplate<T extends z.ZodType>({
         
         {/* Footer */}
         {footerContent && (
-          <div className="px-6 py-4 border-t border-border">
+          <div className="px-6 py-4 border-t border-border/40">
             {footerContent}
           </div>
         )}
@@ -333,14 +333,14 @@ export const FormCard: React.FC<FormCardProps> = ({
 
   return (
     <div className={cn(
-      'bg-card border border-border rounded-lg',
+      'bg-card/70 backdrop-blur-xl border border-border/40 rounded-2xl',
       className
     )}>
       {(title || description) && (
         <div 
           className={cn(
-            'px-4 py-3 border-b border-border',
-            collapsible && 'cursor-pointer hover:bg-accent/50'
+            'px-4 py-3 border-b border-border/40',
+            collapsible && 'cursor-pointer hover:bg-accent/30'
           )}
           onClick={() => collapsible && setIsCollapsed(!isCollapsed)}
         >
@@ -419,7 +419,7 @@ export const FormSection: React.FC<FormSectionProps> = ({
   className,
 }) => (
   <div className={cn('space-y-4', className)}>
-    <h2 className="text-lg font-semibold border-b border-border pb-2">
+    <h2 className="text-lg font-semibold tracking-tight border-b border-border/40 pb-2">
       {title}
     </h2>
     {children}

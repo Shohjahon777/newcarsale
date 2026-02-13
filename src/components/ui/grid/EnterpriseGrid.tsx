@@ -45,6 +45,16 @@ export interface EnterpriseGridProps<T = unknown> {
   
   /** Called when selection changes */
   onSelectionChange?: (rows: T[]) => void;
+  
+  /**
+   * External/local data to render instead of fetching from API.
+   * When provided, the API query is disabled and this data is used directly.
+   * Useful for mock data or client-side data sources.
+   */
+  externalData?: T[];
+  
+  /** Total count for external data (defaults to externalData.length) */
+  externalCount?: number;
 }
 
 // ============================================================================
@@ -53,12 +63,12 @@ export interface EnterpriseGridProps<T = unknown> {
 
 const gridStyles = {
   container: {
-    dark: 'bg-[#1e1e2d] border-gray-800/50',
-    light: 'bg-white border-gray-200',
+    dark: 'bg-white/[0.03] backdrop-blur-xl border-white/[0.06]',
+    light: 'bg-white/70 backdrop-blur-xl border-gray-200/60',
   },
   shadow: {
-    dark: 'shadow-xl shadow-purple-500/5',
-    light: 'shadow-lg shadow-gray-200/50',
+    dark: 'shadow-xl shadow-black/10',
+    light: 'shadow-lg shadow-gray-200/40',
   },
 };
 
@@ -76,9 +86,13 @@ function EnterpriseGridInner<T = unknown>({
   onRowClick,
   onRowDoubleClick,
   onSelectionChange,
+  externalData,
+  externalCount,
 }: EnterpriseGridProps<T>) {
   const { mode } = useThemeStore();
   const isDark = mode === 'dark';
+
+  const hasExternalData = externalData !== undefined;
 
   // UI State
   const [showFilters, setShowFilters] = useState(false);
@@ -95,8 +109,8 @@ function EnterpriseGridInner<T = unknown>({
     return (r.id || r.user_id || r.dealer_id || r.color_id || r.role_id || 0) as string | number;
   }, [schema.getRowId]);
 
-  // Query hook
-  const query = useGridQuery<T>(schema);
+  // Query hook (disabled when externalData is provided)
+  const query = useGridQuery<T>(schema, { enabled: !hasExternalData });
 
   // Grid state hook
   const gridState = useGridState<T>(
@@ -133,17 +147,21 @@ function EnterpriseGridInner<T = unknown>({
     }
   }, [onRowDoubleClick, schema]);
 
+  // Resolve effective data (external or from API)
+  const effectiveData = hasExternalData ? externalData : query.data;
+  const effectiveCount = hasExternalData ? (externalCount ?? externalData.length) : query.count;
+
   // Build context value
   const contextValue = useMemo<GridContextValue<T>>(() => ({
     // Schema
     schema,
     
     // Data
-    data: query.data,
-    count: query.count,
-    isLoading: loading ?? query.isLoading,
-    isFetching: query.isFetching,
-    error: query.error,
+    data: effectiveData,
+    count: effectiveCount,
+    isLoading: hasExternalData ? (loading ?? false) : (loading ?? query.isLoading),
+    isFetching: hasExternalData ? false : query.isFetching,
+    error: hasExternalData ? null : query.error,
     
     // Columns
     columns: schema.columns,
@@ -226,6 +244,7 @@ function EnterpriseGridInner<T = unknown>({
   }), [
     schema, query, gridState, getRowId, isDark,
     showFilters, showColumnManager, rowSize, loading,
+    effectiveData, effectiveCount, hasExternalData,
   ]);
 
   return (
@@ -235,7 +254,7 @@ function EnterpriseGridInner<T = unknown>({
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.3 }}
         className={cn(
-          'flex flex-col rounded-xl border overflow-hidden',
+          'flex flex-col h-full rounded-2xl border overflow-hidden',
           gridStyles.container[isDark ? 'dark' : 'light'],
           gridStyles.shadow[isDark ? 'dark' : 'light'],
           disabled && 'opacity-50 pointer-events-none',

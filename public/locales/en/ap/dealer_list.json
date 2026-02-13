@@ -1,0 +1,26 @@
+{
+  "adding": "Add Dealer",
+  "editing": "Edit Dealer",
+  "delete $1 row(s)?": "Delete <b>$1</b> dealer(s)?",
+  "delete row $1?": "Delete dealer <b>$1</b>?",
+  
+  "code": "Code",
+  "name": "Name",
+  "name_uz": "Name (UZ)",
+  "region": "Region",
+  "address": "Address",
+  "phone number": "Phone Number",
+  "fax": "Fax",
+  "note": "Note",
+  "state": "Status",
+  
+  "table.code": "Code",
+  "table.name": "Name",
+  "table.region_name": "Region",
+  "table.address": "Address",
+  "table.phone_number": "Phone Number",
+  "table.rating": "Rating",
+  "table.state_name": "Status",
+  "table.fax": "Fax",
+  "table.note": "Note"
+}

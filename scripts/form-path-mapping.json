@@ -1,0 +1,8 @@
+{
+  "_comment": "Maps canonical form paths (menu URLs) to legacy HTML files when they differ",
+  "_usage": "Key = canonical path (menu URL), Value = legacy HTML file relative to carsale/page/form/",
+
+  "ap/account_reference": "ap/accaount_reference.html",
+  "ap/interior_color_list": "ap/intetior_color_list.html",
+  "ap/director_dealer_list": "ap/directordealer_list.html"
+}
